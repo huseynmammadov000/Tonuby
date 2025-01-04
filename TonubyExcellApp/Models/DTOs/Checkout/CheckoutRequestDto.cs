@@ -2,7 +2,7 @@
 {
 	public class CheckoutRequestDto
 	{
-		public string? Id { get; set; } ı
+		public string? Id { get; set; } 
 		public string CompanyName { get; set; }
 
 		public string CustomerName { get; set; }
