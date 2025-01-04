@@ -1,14 +1,52 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Models.Entities;
 
-namespace TonubyExcellApp.Data;
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+namespace TonubyExcellApp.Data
 {
-    public DbSet<User> Users { get; set; }
-
-	protected override void OnModelCreating(ModelBuilder modelBuilder)
+	public class AppDbContext : DbContext
 	{
-		base.OnModelCreating(modelBuilder);
-	}
+		public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+		{
+		}
 
+		public DbSet<User> Users { get; set; }
+		public DbSet<Checkout> Checkouts { get; set; }
+		public DbSet<Category> Categories { get; set; }
+		public DbSet<Customer> Customers { get; set; }
+		public DbSet<Product> Products { get; set; }
+		public DbSet<Referance> Referances { get; set; }
+		public DbSet<CategoryMonthlySales> CategoryMonthlySales { get; set; }
+
+		protected override void OnModelCreating(ModelBuilder modelBuilder)
+		{
+			// Product - Category: One-to-Many
+			modelBuilder.Entity<Product>()
+				.HasOne(p => p.Category)
+				.WithMany(c => c.Products)
+				.HasForeignKey(p => p.CategoryId)
+				.OnDelete(DeleteBehavior.SetNull);
+
+			// CategoryMonthlySales - Category: One-to-Many
+			modelBuilder.Entity<CategoryMonthlySales>()
+				.HasOne(cms => cms.Category)
+				.WithMany(c => c.MonthlySales)
+				.HasForeignKey(cms => cms.CategoryId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			// Product - Checkout: One-to-Many
+			modelBuilder.Entity<Checkout>()
+				.HasOne(c => c.Product)
+				.WithMany(p => p.Checkouts)
+				.HasForeignKey(c => c.ProductId);
+
+			// Customer - Checkout: One-to-Many
+			modelBuilder.Entity<Checkout>()
+				.HasOne(c => c.Customer)
+				.WithMany(cu => cu.Checkouts)
+				.HasForeignKey(c => c.CustomerId);
+
+			// Optional: Customize any other configurations
+			base.OnModelCreating(modelBuilder);
+		}
+	}
 }

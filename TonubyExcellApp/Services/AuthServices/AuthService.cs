@@ -1,95 +1,95 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 using TonubyExcellApp.Data;
 using TonubyExcellApp.Models.DTOs.Auth;
 using TonubyExcellApp.Models.Entities;
 using TonubyExcellApp.Services.JWT;
 using TonubyExcellApp.Services.Password;
-using System.Security.Cryptography;
 
 namespace TonubyExcellApp.Services.AuthServices;
 
 public class AuthService(AppDbContext context, ITokenService tokenService, IPasswordService passwordService) : IAuthService
 {
-    private readonly AppDbContext _context = context;
-    private readonly ITokenService _tokenService = tokenService;
-    private readonly IPasswordService _passwordService = passwordService;
+	private readonly AppDbContext _context = context;
+	private readonly ITokenService _tokenService = tokenService;
+	private readonly IPasswordService _passwordService = passwordService;
 
-    public async Task<string> RegisterAsync(RegisterRequest request)
-    {
-        var isUserExist = await _context.Users.AnyAsync(u => u.Email == request.Email);
+	public async Task<string> RegisterAsync(RegisterRequest request)
+	{
+		var isUserExist = await _context.Users.AnyAsync(u => u.Email == request.Email);
 
-        if (isUserExist) throw new InvalidOperationException("Username is already registered.");
+		if (isUserExist) throw new InvalidOperationException("Username is already registered.");
 
-        var user = new User
-        {
-            FullName = request.FullName,
-            Email = request.Email,
-            PasswordHash = _passwordService.HashPassword(request.Password)
-        };
+		var user = new User
+		{
+			FullName = request.FullName,
+			Email = request.Email,
+			PasswordHash = _passwordService.HashPassword(request.Password)
+		};
 
-        await _context.Users.AddAsync(user);
-        await _context.SaveChangesAsync();
+		await _context.Users.AddAsync(user);
+		await _context.SaveChangesAsync();
 
-        return "User registered successfully.";
-    }
+		return "User registered successfully.";
+	}
 
-    public async Task<TokenResponse> LoginAsync(LoginRequest request)
-    {
-        var user = await _context.Users.SingleOrDefaultAsync(u => u.Email == request.Email);
+	public async Task<TokenResponse> LoginAsync(LoginRequest request)
+	{
+		var user = await _context.Users.SingleOrDefaultAsync(u => u.Email == request.Email);
 
-        if (user == null || !_passwordService.VerifyPassword(user.PasswordHash, request.Password)) return null!;
-
-
-        var accessToken = _tokenService.GenerateToken(user);
-        var refreshToken = GenerateRefreshToken();
+		if (user == null || !_passwordService.VerifyPassword(user.PasswordHash, request.Password)) return null!;
 
 
-        user.RefreshToken = refreshToken;
-        user.RefreshTokenExpiry = DateTime.Now.AddDays(1);
-        _context.Entry(user).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
+		var accessToken = _tokenService.GenerateToken(user);
+		var refreshToken = GenerateRefreshToken();
 
-        return new TokenResponse
-        {
-            AccessToken = accessToken,
-            RefreshToken = refreshToken
-        };
-    }
 
-    public async Task<TokenResponse?> RefreshTokenAsync(RefreshRequest request)
-    {
-        var user = await _context.Users.SingleOrDefaultAsync(u => u.RefreshToken == request.RefreshToken);
+		user.RefreshToken = refreshToken;
+		user.RefreshTokenExpiry = DateTime.Now.AddDays(1);
+		_context.Entry(user).State = EntityState.Modified;
+		await _context.SaveChangesAsync();
 
-        if (user == null) return null;
-        if (user.RefreshTokenExpiry <= DateTime.Now)
-        {
-            user.RefreshToken = string.Empty;
-            user.RefreshTokenExpiry = DateTime.MinValue;
-            _context.Entry(user).State = EntityState.Modified;
-            await _context.SaveChangesAsync();
-            return null;
-        }
+		return new TokenResponse
+		{
+			AccessToken = accessToken,
+			RefreshToken = refreshToken
+		};
+	}
 
-        var newAccessToken = _tokenService.GenerateToken(user);
-        var newRefreshToken = GenerateRefreshToken();
+	public async Task<TokenResponse?> RefreshTokenAsync(RefreshRequest request)
+	{
+		var user = await _context.Users.SingleOrDefaultAsync(u => u.RefreshToken == request.RefreshToken);
 
-        user.RefreshToken = newRefreshToken;
-        user.RefreshTokenExpiry = DateTime.Now.AddDays(1);
-        _context.Entry(user).State = EntityState.Modified;
-        await _context.SaveChangesAsync();
+		if (user == null) return null;
+		if (user.RefreshTokenExpiry <= DateTime.Now)
+		{
+			user.RefreshToken = string.Empty;
+			user.RefreshTokenExpiry = DateTime.MinValue;
+			_context.Entry(user).State = EntityState.Modified;
+			await _context.SaveChangesAsync();
+			return null;
+		}
 
-        return new TokenResponse
-        {
-            AccessToken = newAccessToken,
-            RefreshToken = newRefreshToken
-        };
-    }
+		var newAccessToken = _tokenService.GenerateToken(user);
+		var newRefreshToken = GenerateRefreshToken();
 
-    private string GenerateRefreshToken()
-    {
-        var randomNumber = new byte[32];
-        using var rng = RandomNumberGenerator.Create();
-        rng.GetBytes(randomNumber);
-        return Convert.ToBase64String(randomNumber);
-    }
+		user.RefreshToken = newRefreshToken;
+		user.RefreshTokenExpiry = DateTime.Now.AddDays(1);
+		_context.Entry(user).State = EntityState.Modified;
+		await _context.SaveChangesAsync();
+
+		return new TokenResponse
+		{
+			AccessToken = newAccessToken,
+			RefreshToken = newRefreshToken
+		};
+	}
+
+	private string GenerateRefreshToken()
+	{
+		var randomNumber = new byte[32];
+		using var rng = RandomNumberGenerator.Create();
+		rng.GetBytes(randomNumber);
+		return Convert.ToBase64String(randomNumber);
+	}
 }

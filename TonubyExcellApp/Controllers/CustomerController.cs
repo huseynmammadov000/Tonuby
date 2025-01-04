@@ -1,0 +1,68 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using TonubyExcellApp.Models.DTOs.Customer;
+using TonubyExcellApp.Models.DTOs.Pagination;
+using TonubyExcellApp.Models.Entities;
+using TonubyExcellApp.Services.CustomerServices;
+
+namespace TonubyExcellApp.Controllers
+{
+	[Route("api/[controller]")]
+	[ApiController]
+	public class CustomerController : ControllerBase
+	{
+		private readonly ICustomerService _customerService;
+
+		public CustomerController(ICustomerService customerService)
+		{
+			_customerService = customerService;
+		}
+
+		[HttpPost("create-customer")]
+		public async Task<IActionResult> CreateCustomer([FromBody] CustomerDto customerDto)
+		{
+			var createdCustomer = await _customerService.CreateCustomerAsync(customerDto);
+			return Ok(createdCustomer);
+		}
+
+		[HttpGet("get-customers-pagination")]
+		public async Task<ActionResult<PaginatedListDto<CustomerDto>>> GetAllCustomersPagination([FromQuery] PaginationRequest paginationRequest)
+		{
+			var customers = await _customerService.GetAllCustomersPaginationAsync(paginationRequest);
+			return Ok(customers);
+		}
+		[HttpGet("get-customers")]
+		public async Task<IActionResult> GetAllCustomers()
+		{
+			var customers = await _customerService.GetAllCustomersAsync();
+			return Ok(customers);
+		}
+
+		[HttpGet("get-customer/{id}")]
+		public async Task<IActionResult> GetCustomerById(string id)
+		{
+			var customer = await _customerService.GetCustomerByIdAsync(id);
+			if (customer == null)
+				return NotFound($"Customer with ID {id} not found.");
+			return Ok(customer);
+		}
+
+		[HttpPut("update-customer/{id}")]
+		public async Task<IActionResult> UpdateCustomer(string id, [FromBody] CustomerDto customerDto)
+		{
+			var updatedCustomer = await _customerService.UpdateCustomerAsync(id, customerDto);
+			if (updatedCustomer == null)
+				return BadRequest($"Customer with ID {id} not found.");
+			return Ok(updatedCustomer);
+		}
+
+		[HttpDelete("delete-customer/{id}")]
+		public async Task<IActionResult> DeleteCustomer(string id)
+		{
+			var result = await _customerService.DeleteCustomerAsync(id);
+			if (!result)
+				return NotFound($"Customer with ID {id} not found.");
+			return NoContent();
+		}
+	}
+}

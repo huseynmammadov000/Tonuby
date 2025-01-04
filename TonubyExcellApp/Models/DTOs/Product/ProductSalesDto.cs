@@ -1,0 +1,8 @@
+﻿namespace TonubyExcellApp.Models.DTOs.Product
+{
+	public class ProductSalesDto
+	{
+		public string ProductName { get; set; }
+		public int SalesCount { get; set; }
+	}
+}

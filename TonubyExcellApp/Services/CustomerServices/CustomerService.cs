@@ -1,0 +1,117 @@
+﻿using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using TonubyExcellApp.Data;
+using TonubyExcellApp.Models.DTOs.Customer;
+using TonubyExcellApp.Models.DTOs.Pagination;
+using TonubyExcellApp.Models.Entities;
+
+namespace TonubyExcellApp.Services.CustomerServices
+{
+	public class CustomerService : ICustomerService
+	{
+		private readonly IMapper _mapper;
+		private readonly AppDbContext _context;
+
+		public CustomerService(IMapper mapper, AppDbContext context)
+		{
+			_mapper = mapper;
+			_context = context;
+		}
+
+		public async Task<CustomerDto> CreateCustomerAsync(CustomerDto customerDto)
+		{
+			var customer = _mapper.Map<Customer>(customerDto);
+			customer.Id = Guid.NewGuid().ToString();
+
+			var referance = await GetOrAddReferance(customerDto.ReferanceName);
+
+			customer.ReferanceId = referance.Id;
+			customer.Referance = referance;
+
+			await _context.Customers.AddAsync(customer);
+			await _context.SaveChangesAsync();
+
+			return _mapper.Map<CustomerDto>(customer);
+		}
+
+		private async Task<Referance> GetOrAddReferance(string referanceName)
+		{
+			var referance = await _context.Referances
+				.FirstOrDefaultAsync(r => r.ReferanceName == referanceName);
+
+			if (referance == null)
+			{
+				referance = new Referance
+				{
+					Id = Guid.NewGuid().ToString(),
+					ReferanceName = referanceName
+				};
+
+				await _context.Referances.AddAsync(referance);
+				await _context.SaveChangesAsync();
+			}
+			return referance;
+		}
+
+		public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersPaginationAsync(PaginationRequest paginationRequest)
+		{
+			var query = _context.Customers.Include(c => c.Referance).AsQueryable();
+			var totalItems = await query.CountAsync();
+
+			var customers = await query
+			.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
+			.Take(paginationRequest.PageSize)
+			.ToListAsync();
+
+			
+
+			var customerDtos =  _mapper.Map<List<CustomerDto>>(customers);
+
+
+			var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
+
+			return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
+		}
+
+		public async Task<List<CustomerDto>> GetAllCustomersAsync()
+		{
+			var customers = await _context.Customers.ToListAsync();
+
+			return _mapper.Map<List<CustomerDto>>(customers);
+		}
+		public async Task<CustomerDto> GetCustomerByIdAsync(string id)
+		{
+			var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
+			if (customer == null) return null;
+
+			return _mapper.Map<CustomerDto>(customer);
+		}
+
+		public async Task<CustomerDto> UpdateCustomerAsync(string id, CustomerDto customerDto)
+		{
+			var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
+			if (customer == null) throw new ArgumentException($"Customer with ID {id} not found.");
+
+			_mapper.Map(customerDto, customer);
+			customer.Id = id;
+			var referance = await GetOrAddReferance(customerDto.ReferanceName);
+
+			customer.ReferanceId = referance.Id;
+			_context.Customers.Update(customer);
+			await _context.SaveChangesAsync();
+
+			return _mapper.Map<CustomerDto>(customer);
+		}
+
+		public async Task<bool> DeleteCustomerAsync(string id)
+		{
+			var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
+			if (customer == null) return false;
+
+			_context.Customers.Remove(customer);
+			await _context.SaveChangesAsync();
+
+			return true;
+		}
+	}
+}

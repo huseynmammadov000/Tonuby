@@ -4,5 +4,5 @@ namespace TonubyExcellApp.Services.JWT;
 
 public interface ITokenService
 {
-    string GenerateToken(User user);
+	string GenerateToken(User user);
 }

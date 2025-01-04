@@ -1,0 +1,72 @@
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using TonubyExcellApp.Models.DTOs.Pagination;
+using TonubyExcellApp.Models.DTOs.Product;
+using TonubyExcellApp.Services.ProductServices;
+
+namespace TonubyExcellApp.Controllers
+{
+	[Route("api/[controller]")]
+	[ApiController]
+	public class ProductController : ControllerBase
+	{
+		private readonly IProductService _productService;
+
+		public ProductController(IProductService productService)
+		{
+			_productService = productService;
+		}
+
+		[HttpPost("create-product")]
+		public async Task<IActionResult> CreateProduct([FromBody] ProductDto productDto)
+		{
+			var createdProduct = await _productService.CreateProductAsync(productDto);
+			return Ok(createdProduct);
+		}
+		[HttpGet("get-products-sales-report")]
+		public async Task<IActionResult> GetProductSalesReport([FromQuery] DateTime startDate, [FromQuery] DateTime endDate,[FromQuery]int topN = 10)
+		{
+			var report = await _productService.GetProductSalesReportAsync(startDate, endDate,topN);
+			return Ok(report);
+		}
+
+		[HttpGet("get-all-products-pagination")]
+		public async Task<ActionResult<PaginatedListDto<ProductDto>>> GetAllProductsPagination([FromQuery] PaginationRequest paginationRequest)
+		{
+			var products = await _productService.GetAllProductsPaginationAsync(paginationRequest);
+			return Ok(products);
+		}
+
+		[HttpGet("get-all-products")]
+
+		public async Task<IActionResult> GetAllProducts()
+		{
+			var customers = await _productService.GetAllProductsAsync();
+			return Ok(customers);
+		}
+		[HttpGet("get-product{id}")]
+		public async Task<IActionResult> GetProductById(string id)
+		{
+			var product = await _productService.GetProductByIdAsync(id);
+			if (product == null)
+				return NotFound($"Product with ID {id} not found.");
+			return Ok(product);
+		}
+
+		[HttpPut("update-product/{id}")]
+		public async Task<IActionResult> UpdateProduct(string id, [FromBody] ProductDto productDto)
+		{
+			var updatedProduct = await _productService.UpdateProductAsync(id, productDto);
+			return Ok(updatedProduct);
+		}
+
+		[HttpDelete("delete-product{id}")]
+		public async Task<IActionResult> DeleteProduct(string id)
+		{
+			var result = await _productService.DeleteProductAsync(id);
+			if (!result)
+				return NotFound($"Product with ID {id} not found.");
+			return NoContent();
+		}
+	}
+}

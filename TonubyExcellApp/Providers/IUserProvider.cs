@@ -2,5 +2,5 @@
 
 public interface IUserProvider
 {
-    string GetId();
+	string GetId();
 }
