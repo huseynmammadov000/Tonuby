@@ -19,8 +19,11 @@ namespace TonubyExcellApp.Services.ProductServices
 			_context = context;
 		}
 
-		public async Task<List<ProductSalesDto>> GetProductSalesReportAsync(DateTime startDate, DateTime endDate, int topN)
+		public async Task<List<ProductSalesDto>> GetProductSalesReportAsync(int year, int month, int topN)
 		{
+			var startDate = new DateTime(year, month, 1); 
+			var endDate = startDate.AddMonths(1).AddDays(-1); 
+
 			var salesReport = await _context.Checkouts
 				.Where(c => c.DateTime >= startDate && c.DateTime <= endDate) 
 				.GroupBy(c => c.Product.Name) 
@@ -29,12 +32,13 @@ namespace TonubyExcellApp.Services.ProductServices
 					ProductName = group.Key, 
 					SalesCount = group.Count() 
 				})
-				.OrderByDescending(p => p.SalesCount) 
-				.Take(topN) 
+				.OrderByDescending(p => p.SalesCount)
+				.Take(topN)
 				.ToListAsync();
 
 			return salesReport;
 		}
+
 
 		public async Task<ProductDto> CreateProductAsync(ProductDto productDto)
 		{

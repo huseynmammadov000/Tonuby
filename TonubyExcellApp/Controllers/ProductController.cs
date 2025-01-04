@@ -24,11 +24,20 @@ namespace TonubyExcellApp.Controllers
 			return Ok(createdProduct);
 		}
 		[HttpGet("get-products-sales-report")]
-		public async Task<IActionResult> GetProductSalesReport([FromQuery] DateTime startDate, [FromQuery] DateTime endDate,[FromQuery]int topN = 10)
+		public async Task<IActionResult> GetProductSalesReport([FromQuery] int year, [FromQuery] int month, [FromQuery] int topN = 10)
 		{
-			var report = await _productService.GetProductSalesReportAsync(startDate, endDate,topN);
+			// Gelen parametrelerin kontrolü
+			if (year <= 0 || month <= 0 || month > 12)
+			{
+				return BadRequest("Geçerli bir yıl ve ay belirtmelisiniz.");
+			}
+
+			// Servis çağrısı
+			var report = await _productService.GetProductSalesReportAsync(year, month, topN);
+
 			return Ok(report);
 		}
+
 
 		[HttpGet("get-all-products-pagination")]
 		public async Task<ActionResult<PaginatedListDto<ProductDto>>> GetAllProductsPagination([FromQuery] PaginationRequest paginationRequest)

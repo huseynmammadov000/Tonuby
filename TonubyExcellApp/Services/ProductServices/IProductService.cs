@@ -5,8 +5,7 @@ namespace TonubyExcellApp.Services.ProductServices
 {
 	public interface IProductService
 	{
-		Task<List<ProductSalesDto>> GetProductSalesReportAsync(DateTime startDate, DateTime endDate, int topN);
-
+		Task<List<ProductSalesDto>> GetProductSalesReportAsync(int year, int month, int topN);
 		Task<ProductDto> CreateProductAsync(ProductDto productDto);
 		Task<PaginatedListDto<ProductDto>> GetAllProductsPaginationAsync(PaginationRequest paginationRequest);
 		Task<List<ProductDto>> GetAllProductsAsync();
