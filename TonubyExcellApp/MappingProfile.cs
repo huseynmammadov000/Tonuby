@@ -1,6 +1,8 @@
 ﻿using AutoMapper;
 using TonubyExcellApp.Models.DTOs.Category;
+using TonubyExcellApp.Models.DTOs.CategoryCompany;
 using TonubyExcellApp.Models.DTOs.Checkout;
+using TonubyExcellApp.Models.DTOs.Company;
 using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Product;
 using TonubyExcellApp.Models.Entities;
@@ -20,6 +22,13 @@ public class MappingProfile : Profile
 	.ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
 	.ReverseMap();
 
+		CreateMap<Company, CompanyDto>()
+			.ForMember(dest => dest.CategoryCompanyNames, opt => opt.Ignore()) // Ignore edilir, manuel atanacak
+			.ReverseMap()
+			.ForMember(dest => dest.CategoryCompanies, opt => opt.Ignore()); // Ignore edilir, manuel atanacak
+
+
+		CreateMap<CategoryCompany, CategoryCompanyDto>().ReverseMap();
 
 		// Customer Mapping
 		CreateMap<Customer, CustomerDto>()
@@ -35,6 +44,12 @@ public class MappingProfile : Profile
 		.ReverseMap()
 		.ForMember(dest => dest.Customer, opt => opt.Ignore()) 
 		.ForMember(dest => dest.Product, opt => opt.Ignore());
+
+		CreateMap<Company, CompanyDto>()
+	.ForMember(dest => dest.CategoryCompanyNames, opt => opt.Ignore()) // DTO'dan eklenmez
+	.ReverseMap()
+	.ForMember(dest => dest.CategoryCompanies, opt => opt.Ignore()); // Eğer `CategoryCompanyNames` null ise boş bir liste döner.
+
 	}
 }
 

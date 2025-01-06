@@ -22,57 +22,64 @@ public class CheckoutService : ICheckoutService
 	{
 		var checkout = _mapper.Map<Checkout>(requestDto);
 
-		var customer = await GetOrAddCustomerAsync(requestDto);
+		var (customer, company) = await GetOrAddCustomerAsync(requestDto);
 		checkout.CustomerId = customer.Id;
 		checkout.CustomerNumber = customer.PhoneNumber;
 		checkout.Customer = customer;
 
-		var (product, category) = await GetOrAddProductAsync(requestDto.ProductName, requestDto.CategoryName);
+		var (product, category, categoryCompany) = await GetOrAddProductAsync(requestDto.ProductName, requestDto.CategoryName, requestDto);
 		checkout.ProductId = product.Id;
 
-		category.CategoryGain += checkout.Gain ?? 0;
-		category.CategoryExpense += checkout.Expense ?? 0;
-
-		if (checkout.DateTime == null)
+		// Eğer CategoryCompany zaten şirketin bir parçasıysa tekrar eklenmeye çalışılmaz
+		if (!company.CategoryCompanies.Any(cc => cc.Id == categoryCompany.Id))
 		{
-			throw new InvalidOperationException($"DateTime değeri null geldi. Gönderilen değer: {requestDto.DateTime}");
+			company.CategoryCompanies.Add(categoryCompany);
 		}
 
-		Console.WriteLine($"DateTime: {checkout.DateTime.Value}");
-
-		int year = checkout.DateTime.Value.Year;
-		int month = checkout.DateTime.Value.Month;
-		int day = checkout.DateTime.Value.Day;
-
-		var monthlySales = await _context.CategoryMonthlySales
-			.FirstOrDefaultAsync(s => s.CategoryId == category.Id && s.Year == year && s.Month == month && s.Day == day);
-
-		if (monthlySales == null)
+		// Eğer Customer zaten şirkete bağlıysa tekrar eklenmeye çalışılmaz
+		if (!company.Customers.Any(c => c.Id == customer.Id))
 		{
-			monthlySales = new CategoryMonthlySales
-			{
-				CategoryId = category.Id,
-				Year = year,
-				Month = month,
-				Day = day,
-				SalesCount = 1
-			};
+			company.Customers.Add(customer);
+		}
 
-			await _context.CategoryMonthlySales.AddAsync(monthlySales);
+		// Günlük satışları güncelle
+		var currentDate = DateTime.UtcNow;
+		var dailySale = categoryCompany.DailySales.FirstOrDefault(ds =>
+			ds.Year == currentDate.Year &&
+			ds.Month == currentDate.Month &&
+			ds.Day == currentDate.Day);
+
+		if (dailySale != null)
+		{
+			dailySale.SalesCount += 1; // Mevcut günün satış sayısını artır
 		}
 		else
 		{
-			monthlySales.SalesCount += 1;
-			_context.CategoryMonthlySales.Update(monthlySales);
+			dailySale = new DailySales
+			{
+				Year = currentDate.Year,
+				Month = currentDate.Month,
+				Day = currentDate.Day,
+				SalesCount = 1,
+				CategoryCompanyId = categoryCompany.Id
+			};
+			categoryCompany.DailySales.Add(dailySale); // Yeni bir günlük satış kaydı ekle
 		}
 
 		checkout.Id = Guid.NewGuid().ToString();
-		_context.Categories.Update(category);
+
+		if (_context.Entry(company).State == EntityState.Detached)
+		{
+			_context.Companies.Attach(company);
+		}
+
 		await _context.Checkouts.AddAsync(checkout);
 		await _context.SaveChangesAsync();
 
 		return _mapper.Map<CheckoutRequestDto>(checkout);
 	}
+
+
 
 
 
@@ -112,24 +119,70 @@ public class CheckoutService : ICheckoutService
 		return _mapper.Map<CheckoutRequestDto>(checkout);
 	}
 
+	//public async Task<CheckoutRequestDto> UpdateCheckoutAsync(string id, CheckoutRequestDto requestDto)
+	//{
+	//	var checkout = await _context.Checkouts
+	//		.FirstOrDefaultAsync(c => c.Id == id);
+
+	//	if (checkout == null)
+	//		throw new ArgumentException($"Checkout with ID {id} not found.");
+
+	//	_mapper.Map(requestDto, checkout);
+
+	//	var (customer,company) = await GetOrAddCustomerAsync(requestDto);
+	//	checkout.CustomerId = customer.Id;
+	//	checkout.CustomerNumber = customer.PhoneNumber;
+	//	checkout.Customer = customer;
+
+
+	//	var (product,category,categoryCompany) = await GetOrAddProductAsync(requestDto.ProductName, requestDto.CategoryName);
+	//	checkout.ProductId = product.Id;
+
+	//	_context.Checkouts.Update(checkout);
+	//	await _context.SaveChangesAsync();
+
+	//	return _mapper.Map<CheckoutRequestDto>(checkout);
+	//}
+
 	public async Task<CheckoutRequestDto> UpdateCheckoutAsync(string id, CheckoutRequestDto requestDto)
 	{
 		var checkout = await _context.Checkouts
+			.Include(c => c.Product)
+			.ThenInclude(p => p.Category)
 			.FirstOrDefaultAsync(c => c.Id == id);
 
 		if (checkout == null)
 			throw new ArgumentException($"Checkout with ID {id} not found.");
 
+		var oldProduct = checkout.Product;
+		var oldCategoryCompany = await _context.CategoryCompanies
+			.FirstOrDefaultAsync(cc => cc.CategoryCompanyName == oldProduct.Category.CategoryName);
+
+		if (oldCategoryCompany != null)
+		{
+			oldCategoryCompany.CategoryGain -= checkout.Gain ?? 0;
+			oldCategoryCompany.CategoryExpense -= checkout.Expense ?? 0;
+
+			_context.CategoryCompanies.Update(oldCategoryCompany);
+		}
+
 		_mapper.Map(requestDto, checkout);
 
-		var customer = await GetOrAddCustomerAsync(requestDto);
+		var (customer, company) = await GetOrAddCustomerAsync(requestDto);
 		checkout.CustomerId = customer.Id;
 		checkout.CustomerNumber = customer.PhoneNumber;
 		checkout.Customer = customer;
 
+		var (newProduct, newCategory, newCategoryCompany) = await GetOrAddProductAsync(requestDto.ProductName, requestDto.CategoryName,requestDto);
+		checkout.ProductId = newProduct.Id;
 
-		var (product,category) = await GetOrAddProductAsync(requestDto.ProductName, requestDto.CategoryName);
-		checkout.ProductId = product.Id;
+		if (newCategoryCompany != null)
+		{
+			newCategoryCompany.CategoryGain += requestDto.Gain ?? 0;
+			newCategoryCompany.CategoryExpense += requestDto.Expense ?? 0;
+
+			_context.CategoryCompanies.Update(newCategoryCompany);
+		}
 
 		_context.Checkouts.Update(checkout);
 		await _context.SaveChangesAsync();
@@ -149,10 +202,25 @@ public class CheckoutService : ICheckoutService
 		return true;
 	}
 
-	private async Task<Customer> GetOrAddCustomerAsync(CheckoutRequestDto requestDto)
+	private async Task<(Customer,Company)> GetOrAddCustomerAsync(CheckoutRequestDto requestDto)
 	{
+		var company = await _context.Companies.FirstOrDefaultAsync(cmp => cmp.CompanyName == requestDto.CompanyName);
 		var customer = await _context.Customers
 		.FirstOrDefaultAsync(c => c.FullName == requestDto.CustomerName && c.PhoneNumber == requestDto.CustomerNumber);
+		if (company == null)
+		{
+			company = new Company
+			{
+				Id = Guid.NewGuid().ToString(),
+				CompanyName = requestDto.CompanyName,
+
+
+			};
+			await _context.Companies.AddAsync(company);
+			await _context.SaveChangesAsync();
+		}
+		
+
 
 		if (customer == null)
 		{
@@ -162,6 +230,7 @@ public class CheckoutService : ICheckoutService
 				FullName = requestDto.CustomerName,
 				PhoneNumber = requestDto.CustomerNumber,
 				CompanyName = requestDto.CompanyName,
+				Company = company,
 
 			};
 
@@ -177,12 +246,15 @@ public class CheckoutService : ICheckoutService
 			}
 		}
 
-		return customer;
+		return (customer,company);
 	}
 
-	private async Task<(Product,Category)> GetOrAddProductAsync(string productName, string categoryName)
+
+
+	private async Task<(Product,Category,CategoryCompany)> GetOrAddProductAsync(string productName, string categoryName,CheckoutRequestDto requestDto)
 	{
 		var category = await GetOrAddCategoryAsync(categoryName);
+		var categoryCompany = await GetOrAddCategoryCompanyAsync(categoryName,requestDto);
 
 		var product = await _context.Products
 			.Include(p => p.Category)
@@ -211,7 +283,7 @@ public class CheckoutService : ICheckoutService
 			await _context.SaveChangesAsync();
 		}
 
-		return (product,category);
+		return (product,category,categoryCompany);
 	}
 
 	private async Task<Category> GetOrAddCategoryAsync(string categoryName)
@@ -232,5 +304,66 @@ public class CheckoutService : ICheckoutService
 			await _context.SaveChangesAsync();
 		}
 		return category;
+
 	}
+
+	private async Task<CategoryCompany> GetOrAddCategoryCompanyAsync(string categoryName, CheckoutRequestDto requestDto)
+	{
+		var categoryCompany = await _context.CategoryCompanies
+			.Include(c => c.Company)
+			.Include(c => c.DailySales) // DailySales'i dahil et
+			.FirstOrDefaultAsync(c => c.CategoryCompanyName == categoryName);
+
+		if (categoryCompany == null)
+		{
+			// Yeni bir CategoryCompany oluşturuluyor
+			categoryCompany = new CategoryCompany
+			{
+				Id = Guid.NewGuid().ToString(),
+				CategoryCompanyName = categoryName,
+				CategoryGain = requestDto.Gain ?? 0,
+				CategoryExpense = requestDto.Expense ?? 0,
+				DailySales = new List<DailySales>() // DailySales'i başlat
+			};
+
+			await _context.CategoryCompanies.AddAsync(categoryCompany);
+			await _context.SaveChangesAsync();
+		}
+		else
+		{
+			// Mevcut CategoryCompany'yi güncelle
+			categoryCompany.CategoryGain += requestDto.Gain ?? 0;
+			categoryCompany.CategoryExpense += requestDto.Expense ?? 0;
+		}
+
+		// Günlük satışları güncelle
+		var currentDate = DateTime.UtcNow;
+		var dailySale = categoryCompany.DailySales.FirstOrDefault(ds =>
+			ds.Year == currentDate.Year &&
+			ds.Month == currentDate.Month &&
+			ds.Day == currentDate.Day);
+
+		if (dailySale != null)
+		{
+			dailySale.SalesCount += 1; // Mevcut günün satış sayısını artır
+		}
+		else
+		{
+			// Günlük satış kaydı oluştur
+			dailySale = new DailySales
+			{
+				Year = currentDate.Year,
+				Month = currentDate.Month,
+				Day = currentDate.Day,
+				SalesCount = 1,
+				CategoryCompanyId = categoryCompany.Id
+			};
+			categoryCompany.DailySales.Add(dailySale);
+		}
+
+		return categoryCompany;
+	}
+
+
+
 }

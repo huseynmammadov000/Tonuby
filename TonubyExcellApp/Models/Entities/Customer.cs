@@ -6,6 +6,8 @@ namespace TonubyExcellApp.Models.Entities
 	{
 		public string FullName { get; set; }
 		public string CompanyName { get; set; }
+		public string? CompanyId { get; set; }
+		public Company Company { get; set; }
 		public string? Profession { get; set; }
 		public string? Country { get; set; }
 		public string? ReferanceId { get; set; }

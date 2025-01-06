@@ -31,7 +31,7 @@ namespace TonubyExcellApp.Controllers
 			return Ok(checkouts);
 		}
 
-		[HttpGet("get-checkout{id}")]
+		[HttpGet("get-checkout/{id}")]
 		public async Task<IActionResult> GetCheckoutById(string id)
 		{
 			var checkout = await _checkoutService.GetCheckoutByIdAsync(id);
@@ -40,14 +40,14 @@ namespace TonubyExcellApp.Controllers
 			return Ok(checkout);
 		}
 
-		[HttpPut("update-checkout{id}")]
+		[HttpPut("update-checkout/{id}")]
 		public async Task<IActionResult> UpdateCheckout(string id, [FromBody] CheckoutRequestDto request)
 		{
 			var updatedCheckout = await _checkoutService.UpdateCheckoutAsync(id, request);
 			return Ok(updatedCheckout);
 		}
 
-		[HttpDelete("delete{id}")]
+		[HttpDelete("delete/{id}")]
 		public async Task<IActionResult> DeleteCheckout(string id)
 		{
 			var result = await _checkoutService.DeleteCheckoutAsync(id);

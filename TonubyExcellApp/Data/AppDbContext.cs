@@ -16,6 +16,10 @@ namespace TonubyExcellApp.Data
 		public DbSet<Product> Products { get; set; }
 		public DbSet<Referance> Referances { get; set; }
 		public DbSet<CategoryMonthlySales> CategoryMonthlySales { get; set; }
+		public DbSet<CategoryCompanyMonthSales> CategoryCompanyMonthSales { get; set; }
+		public DbSet<Company> Companies { get; set; }
+		public DbSet<CategoryCompany> CategoryCompanies { get; set; }
+		public DbSet<DailySales> DailySales { get; set; }
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
@@ -37,13 +41,41 @@ namespace TonubyExcellApp.Data
 			modelBuilder.Entity<Checkout>()
 				.HasOne(c => c.Product)
 				.WithMany(p => p.Checkouts)
-				.HasForeignKey(c => c.ProductId);
+				.HasForeignKey(c => c.ProductId)
+				.OnDelete(DeleteBehavior.Cascade);
 
 			// Customer - Checkout: One-to-Many
 			modelBuilder.Entity<Checkout>()
 				.HasOne(c => c.Customer)
 				.WithMany(cu => cu.Checkouts)
-				.HasForeignKey(c => c.CustomerId);
+				.HasForeignKey(c => c.CustomerId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			// Customer - Company: One-to-Many
+			modelBuilder.Entity<Customer>()
+				.HasOne(c => c.Company)
+				.WithMany(co => co.Customers)
+				.HasForeignKey(c => c.CompanyId)
+				.OnDelete(DeleteBehavior.Restrict);
+
+			// Company - CategoryCompany: One-to-Many
+			modelBuilder.Entity<CategoryCompany>()
+				.HasOne(cc => cc.Company)
+				.WithMany(co => co.CategoryCompanies)
+				.HasForeignKey(cc => cc.CompanyId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			// CategoryCompany - DailySales: One-to-Many
+			modelBuilder.Entity<CategoryCompany>()
+				.HasMany(cc => cc.DailySales)
+				.WithOne(ds => ds.CategoryCompany)
+				.HasForeignKey(ds => ds.CategoryCompanyId)
+				.OnDelete(DeleteBehavior.Cascade);
+
+			// Unique Constraint for DailySales
+			modelBuilder.Entity<DailySales>()
+				.HasIndex(ds => new { ds.CategoryCompanyId, ds.Year, ds.Month, ds.Day })
+				.IsUnique();
 
 			// Optional: Customize any other configurations
 			base.OnModelCreating(modelBuilder);

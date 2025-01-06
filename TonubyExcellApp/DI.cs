@@ -5,7 +5,9 @@ using System.Text;
 using TonubyExcellApp.Data;
 using TonubyExcellApp.Providers;
 using TonubyExcellApp.Services.AuthServices;
+using TonubyExcellApp.Services.CategoryCompanyServices;
 using TonubyExcellApp.Services.CategoryServices;
+using TonubyExcellApp.Services.CompanyServices;
 using TonubyExcellApp.Services.CustomerServices;
 using TonubyExcellApp.Services.JWT;
 using TonubyExcellApp.Services.Password;
@@ -57,6 +59,8 @@ public static class DI
 		services.AddScoped<ICustomerService, CustomerService>();
 		services.AddScoped<ICheckoutService, CheckoutService>();
 		services.AddScoped<IProductService,ProductService>();
+		services.AddScoped<ICategoryCompanyService,CategoryCompanyService>();
+		services.AddScoped<ICompanyService,CompanyService>();
 
 
 
