@@ -1,8 +1,12 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Hangfire;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using TonubyExcellApp.Configurations;
 using TonubyExcellApp.Data;
+using TonubyExcellApp.Managers.BackgroundJobManager;
 using TonubyExcellApp.Providers;
 using TonubyExcellApp.Services.AuthServices;
 using TonubyExcellApp.Services.CategoryCompanyServices;
@@ -13,6 +17,7 @@ using TonubyExcellApp.Services.JWT;
 using TonubyExcellApp.Services.MeetingServices;
 using TonubyExcellApp.Services.Password;
 using TonubyExcellApp.Services.ProductServices;
+using TonubyExcellApp.Services.PushNotificationServices;
 using TonubyExcellApp.Services.UserServices;
 
 namespace TonubyExcellApp;
@@ -51,7 +56,7 @@ public static class DI
 	}
 
 
-	public static IServiceCollection AddDomainServices(this IServiceCollection services)
+	public static IServiceCollection AddDomainServices(this IServiceCollection services, IConfiguration configuration)
 	{
 		services.AddScoped<IUserProvider, UserProvider>();
 		services.AddScoped<ITokenService, TokenService>();
@@ -65,10 +70,34 @@ public static class DI
 		services.AddScoped<ICompanyService,CompanyService>();
 		services.AddScoped<IUserService,UserService>();
 		services.AddScoped<IMeetingService,MeetingService>();
+		services.AddScoped<IPushNotificationService,PushNotificationService>();
 
+		services.AddScoped<PushNotificationJob>();
+		services.AddScoped<HangfireScheduler>();
 
+		var config = new AppConfig
+		{
+			Email = configuration.GetSection("Email").Value!,
+			PublicKey = configuration.GetSection("PublicKey").Value!,
+			PrivateKey = configuration.GetSection("PrivateKey").Value!
+		};
+		services.AddSingleton(config);
 
+		return services;
 
+	}
+
+	public static IServiceCollection AddHangfireService(this IServiceCollection services, IConfiguration configuration)
+	{
+		var connectionString = configuration.GetConnectionString("Default");
+
+		services.AddHangfire(configuration => configuration
+					.SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+					.UseSimpleAssemblyNameTypeSerializer()
+					.UseRecommendedSerializerSettings()
+					.UseSqlServerStorage(connectionString));
+
+		services.AddHangfireServer();
 
 		return services;
 	}

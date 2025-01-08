@@ -22,6 +22,8 @@ namespace TonubyExcellApp.Data
 		public DbSet<DailySales> DailySales { get; set; }
 		public DbSet<Debt> Debts { get; set; }
 		public DbSet<Meeting> Meetings { get; set; }
+		public DbSet<Notification> Notifications { get; set; }
+		public DbSet<Subscription> Subscriptions { get; set; }
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{

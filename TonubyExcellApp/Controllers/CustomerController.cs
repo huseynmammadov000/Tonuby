@@ -25,6 +25,24 @@ namespace TonubyExcellApp.Controllers
 			return Ok(createdCustomer);
 		}
 
+		[HttpGet("search")]
+		public async Task<IActionResult> Search([FromQuery] string? searchTerm)
+		{
+			try
+			{
+				var result = await _customerService.Search(searchTerm);
+				return Ok(result);
+			}
+			catch (InvalidOperationException ex)
+			{
+				return BadRequest(ex.Message);
+			}
+			catch (Exception ex)
+			{
+				return BadRequest(ex.Message);
+			}
+		}
+
 		[HttpGet("get-customers-pagination")]
 		public async Task<ActionResult<PaginatedListDto<CustomerDto>>> GetAllCustomersPagination([FromQuery] PaginationRequest paginationRequest)
 		{

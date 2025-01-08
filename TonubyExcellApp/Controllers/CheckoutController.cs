@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using TonubyExcellApp.Models.DTOs.Checkout;
 using TonubyExcellApp.Models.DTOs.Pagination;
 
@@ -6,6 +7,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+	[Authorize]
 	public class CheckoutController : ControllerBase
 	{
 		private readonly ICheckoutService _checkoutService;

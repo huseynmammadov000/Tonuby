@@ -14,6 +14,8 @@ public class User : BaseEntity
 	virtual public ICollection<Product>? Products { get; set; }
 	virtual public ICollection<Customer>? Customers { get; set; }
 	virtual public ICollection<Checkout>? Checkouts { get; set; }
+	virtual public List<Notification>? Notifications { get; set; }
+	public ICollection<Subscription> Subscriptions { get; set; } = [];
 
 	public double? Bank { get; set; }
 	public double? Card { get; set; }

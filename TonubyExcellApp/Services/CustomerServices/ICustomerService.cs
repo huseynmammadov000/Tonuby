@@ -1,4 +1,5 @@
-﻿using TonubyExcellApp.Models.DTOs.Customer;
+﻿using TonubyExcellApp.Models.DTOs.CommonDTOs;
+using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Pagination;
 
 namespace TonubyExcellApp.Services.CustomerServices
@@ -10,6 +11,8 @@ namespace TonubyExcellApp.Services.CustomerServices
 		Task<List<CustomerDto>> GetAllCustomersAsync();
 		Task<CustomerDto> GetCustomerByIdAsync(string id);
 		Task<CustomerDto> UpdateCustomerAsync(string id, CustomerDto customerDto);
+		Task<List<SearchResponse>> Search(string? searchTerm);
+
 		Task<bool> DeleteCustomerAsync(string id);
 	}
 }

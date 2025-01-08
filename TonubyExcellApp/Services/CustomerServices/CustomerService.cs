@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Data;
+using TonubyExcellApp.Models.DTOs.CommonDTOs;
 using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Pagination;
 using TonubyExcellApp.Models.Entities;
@@ -18,6 +19,28 @@ namespace TonubyExcellApp.Services.CustomerServices
 			_context = context;
 		}
 
+		public async Task<List<SearchResponse>> Search(string? searchTerm)
+		{
+			var query = _context.Customers.AsQueryable();
+
+			if (!string.IsNullOrWhiteSpace((searchTerm)))
+			{
+				query = query.Where(c => c.FullName.Contains(searchTerm));
+			}
+
+			var customers = await query
+				.OrderBy(c => c.FullName)
+				.Take(5)
+				.ToListAsync();
+
+			var customerDtos = customers.Select(u => new SearchResponse
+			{
+				Value = u.Id,
+				Label = u.FullName
+			}).ToList();
+
+			return customerDtos;
+		}
 		public async Task<CustomerDto> CreateCustomerAsync(CustomerDto customerDto)
 		{
 			var customer = _mapper.Map<Customer>(customerDto);
