@@ -10,8 +10,10 @@ using TonubyExcellApp.Services.CategoryServices;
 using TonubyExcellApp.Services.CompanyServices;
 using TonubyExcellApp.Services.CustomerServices;
 using TonubyExcellApp.Services.JWT;
+using TonubyExcellApp.Services.MeetingServices;
 using TonubyExcellApp.Services.Password;
 using TonubyExcellApp.Services.ProductServices;
+using TonubyExcellApp.Services.UserServices;
 
 namespace TonubyExcellApp;
 
@@ -61,6 +63,8 @@ public static class DI
 		services.AddScoped<IProductService,ProductService>();
 		services.AddScoped<ICategoryCompanyService,CategoryCompanyService>();
 		services.AddScoped<ICompanyService,CompanyService>();
+		services.AddScoped<IUserService,UserService>();
+		services.AddScoped<IMeetingService,MeetingService>();
 
 
 

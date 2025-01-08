@@ -34,6 +34,7 @@ public class CheckoutService : ICheckoutService
 		if (!company.CategoryCompanies.Any(cc => cc.Id == categoryCompany.Id))
 		{
 			company.CategoryCompanies.Add(categoryCompany);
+			categoryCompany.CompanyId = company.Id;
 		}
 
 		// Eğer Customer zaten şirkete bağlıysa tekrar eklenmeye çalışılmaz
@@ -43,31 +44,31 @@ public class CheckoutService : ICheckoutService
 		}
 
 		// Günlük satışları güncelle
-		var currentDate = DateTime.UtcNow;
-		var dailySale = categoryCompany.DailySales.FirstOrDefault(ds =>
-			ds.Year == currentDate.Year &&
-			ds.Month == currentDate.Month &&
-			ds.Day == currentDate.Day);
+		//var currentDate = DateTime.UtcNow;
+		//var dailySale = categoryCompany.DailySales.FirstOrDefault(ds =>
+		//	ds.Year == currentDate.Year &&
+		//	ds.Month == currentDate.Month &&
+		//	ds.Day == currentDate.Day);
 
-		if (dailySale != null)
-		{
-			dailySale.SalesCount += 1; // Mevcut günün satış sayısını artır
-		}
-		else
-		{
-			dailySale = new DailySales
-			{
-				Year = currentDate.Year,
-				Month = currentDate.Month,
-				Day = currentDate.Day,
-				SalesCount = 1,
-				CategoryCompanyId = categoryCompany.Id
-			};
-			categoryCompany.DailySales.Add(dailySale); // Yeni bir günlük satış kaydı ekle
-		}
+		//if (dailySale != null)
+		//{
+		//	dailySale.SalesCount += 1; // Mevcut günün satış sayısını artır
+		//}
+		//else
+		//{
+		//	dailySale = new DailySales
+		//	{
+		//		Year = currentDate.Year,
+		//		Month = currentDate.Month,
+		//		Day = currentDate.Day,
+		//		SalesCount = 1,
+		//		CategoryCompanyId = categoryCompany.Id
+		//	};
+		//	categoryCompany.DailySales.Add(dailySale); // Yeni bir günlük satış kaydı ekle
+		//}
 
 		checkout.Id = Guid.NewGuid().ToString();
-
+		
 		if (_context.Entry(company).State == EntityState.Detached)
 		{
 			_context.Companies.Attach(company);
@@ -230,7 +231,6 @@ public class CheckoutService : ICheckoutService
 				FullName = requestDto.CustomerName,
 				PhoneNumber = requestDto.CustomerNumber,
 				CompanyName = requestDto.CompanyName,
-				Company = company,
 
 			};
 
@@ -337,11 +337,11 @@ public class CheckoutService : ICheckoutService
 		}
 
 		// Günlük satışları güncelle
-		var currentDate = DateTime.UtcNow;
+		//var currentDate = DateTime.UtcNow;
 		var dailySale = categoryCompany.DailySales.FirstOrDefault(ds =>
-			ds.Year == currentDate.Year &&
-			ds.Month == currentDate.Month &&
-			ds.Day == currentDate.Day);
+			ds.Year == requestDto.DateTime.Value.Year &&
+			ds.Month == requestDto.DateTime.Value.Month &&
+			ds.Day == requestDto.DateTime.Value.Day);
 
 		if (dailySale != null)
 		{
@@ -352,13 +352,15 @@ public class CheckoutService : ICheckoutService
 			// Günlük satış kaydı oluştur
 			dailySale = new DailySales
 			{
-				Year = currentDate.Year,
-				Month = currentDate.Month,
-				Day = currentDate.Day,
+				Year = requestDto.DateTime.Value.Year,
+				Month = requestDto.DateTime.Value.Month,
+				Day = requestDto.DateTime.Value.Day,
 				SalesCount = 1,
 				CategoryCompanyId = categoryCompany.Id
 			};
 			categoryCompany.DailySales.Add(dailySale);
+			_context.DailySales.Add(dailySale);
+			await _context.SaveChangesAsync();
 		}
 
 		return categoryCompany;

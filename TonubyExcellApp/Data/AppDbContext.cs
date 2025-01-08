@@ -20,6 +20,8 @@ namespace TonubyExcellApp.Data
 		public DbSet<Company> Companies { get; set; }
 		public DbSet<CategoryCompany> CategoryCompanies { get; set; }
 		public DbSet<DailySales> DailySales { get; set; }
+		public DbSet<Debt> Debts { get; set; }
+		public DbSet<Meeting> Meetings { get; set; }
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
@@ -37,6 +39,11 @@ namespace TonubyExcellApp.Data
 				.HasForeignKey(cms => cms.CategoryId)
 				.OnDelete(DeleteBehavior.Cascade);
 
+			modelBuilder.Entity<User>()
+			.HasMany(u => u.Debts)
+			.WithOne(d => d.User)
+			.HasForeignKey(d => d.UserId)
+			.OnDelete(DeleteBehavior.Cascade);
 			// Product - Checkout: One-to-Many
 			modelBuilder.Entity<Checkout>()
 				.HasOne(c => c.Product)
