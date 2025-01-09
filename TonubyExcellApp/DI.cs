@@ -13,6 +13,7 @@ using TonubyExcellApp.Services.CategoryCompanyServices;
 using TonubyExcellApp.Services.CategoryServices;
 using TonubyExcellApp.Services.CompanyServices;
 using TonubyExcellApp.Services.CustomerServices;
+using TonubyExcellApp.Services.HomeServices;
 using TonubyExcellApp.Services.JWT;
 using TonubyExcellApp.Services.MeetingServices;
 using TonubyExcellApp.Services.Password;
@@ -71,6 +72,7 @@ public static class DI
 		services.AddScoped<IUserService,UserService>();
 		services.AddScoped<IMeetingService,MeetingService>();
 		services.AddScoped<IPushNotificationService,PushNotificationService>();
+		services.AddScoped<IHomeService,HomeService>();
 
 		services.AddScoped<PushNotificationJob>();
 		services.AddScoped<HangfireScheduler>();

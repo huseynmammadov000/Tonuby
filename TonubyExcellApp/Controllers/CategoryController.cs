@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TonubyExcellApp.Models.DTOs.Category;
 using TonubyExcellApp.Services.CategoryServices;
@@ -7,6 +8,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+	[Authorize]
 	public class CategoryController : ControllerBase
 	{
 		private readonly ICategoryService _categoryService;

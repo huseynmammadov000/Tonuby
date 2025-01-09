@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TonubyExcellApp.Models.DTOs.CategoryCompany;
 using TonubyExcellApp.Services.CategoryCompanyServices;
@@ -7,6 +8,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+	[Authorize]
 	public class CategoryCompanyController : ControllerBase
 	{
 		private readonly ICategoryCompanyService _categoryCompanyService;
@@ -99,6 +101,13 @@ namespace TonubyExcellApp.Controllers
 		{
 			var report = await _categoryCompanyService.GetCategoryCompanyMonthlyReport(year, month);
 			return Ok(report);
+		}
+
+		[HttpGet("monthly-income-and-expense")]
+		public async Task<IActionResult> GetMonthlyIncomeAndExpense([FromQuery] int year, [FromQuery] int month)
+		{
+			var result = await _categoryCompanyService.GetCategoryMonthlyIncomeAndExpense(year, month);
+			return Ok(result);
 		}
 	}
 }

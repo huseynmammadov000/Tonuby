@@ -27,26 +27,21 @@ public class UserService : IUserService
 			throw new Exception("User not found");
 		}
 
-		// Mevcut bank ve kart bilgilerini güncelle
 		existingUser.Bank = user.Bank;
 		existingUser.Card = user.Card;
 
-		// Kullanıcıdaki mevcut borçları kontrol etmek için bir liste oluştur
 		var currentDebts = existingUser.Debts.ToList();
 
-		// Gelen borçlarla mevcut borçları eşleştir
 		foreach (var newDebt in user.Debts)
 		{
 			var existingDebt = currentDebts.FirstOrDefault(d => d.DebtorName == newDebt.DebtorName);
 
 			if (existingDebt != null)
 			{
-				// Borç varsa, miktarı güncelle
 				existingDebt.DebtorAmount = newDebt.DebtorAmount;
 			}
 			else
 			{
-				// Borç yoksa, yeni borç oluştur
 				var newDebtEntity = new Debt
 				{
 					Id = Guid.NewGuid().ToString(),
@@ -59,7 +54,6 @@ public class UserService : IUserService
 			}
 		}
 
-		// Gelen DTO'da olmayan borçları sil
 		var debtsToRemove = currentDebts
 			.Where(d => user.Debts.All(nd => nd.DebtorName != d.DebtorName))
 			.ToList();
@@ -70,11 +64,9 @@ public class UserService : IUserService
 			_appDbContext.Debts.Remove(debtToRemove);
 		}
 
-		// Kullanıcı bilgilerini güncelle ve kaydet
 		_appDbContext.Users.Update(existingUser);
 		await _appDbContext.SaveChangesAsync();
 
-		// Güncellenmiş kullanıcı DTO'su döndür
 		var userDto = new UserDto
 		{
 			FullName = existingUser.FullName,

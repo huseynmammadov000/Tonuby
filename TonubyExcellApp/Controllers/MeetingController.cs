@@ -8,7 +8,7 @@ namespace TonubyExcellApp.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-//[Authorize]
+[Authorize]
 public class MeetingController(IMeetingService service) : ControllerBase
 {
 	private readonly IMeetingService _service = service;

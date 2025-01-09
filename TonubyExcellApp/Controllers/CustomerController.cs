@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Pagination;
@@ -9,6 +10,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+	[Authorize]
 	public class CustomerController : ControllerBase
 	{
 		private readonly ICustomerService _customerService;

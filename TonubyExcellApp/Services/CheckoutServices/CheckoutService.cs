@@ -30,42 +30,18 @@ public class CheckoutService : ICheckoutService
 		var (product, category, categoryCompany) = await GetOrAddProductAsync(requestDto.ProductName, requestDto.CategoryName, requestDto);
 		checkout.ProductId = product.Id;
 
-		// Eğer CategoryCompany zaten şirketin bir parçasıysa tekrar eklenmeye çalışılmaz
 		if (!company.CategoryCompanies.Any(cc => cc.Id == categoryCompany.Id))
 		{
 			company.CategoryCompanies.Add(categoryCompany);
 			categoryCompany.CompanyId = company.Id;
 		}
 
-		// Eğer Customer zaten şirkete bağlıysa tekrar eklenmeye çalışılmaz
 		if (!company.Customers.Any(c => c.Id == customer.Id))
 		{
 			company.Customers.Add(customer);
 		}
 
-		// Günlük satışları güncelle
-		//var currentDate = DateTime.UtcNow;
-		//var dailySale = categoryCompany.DailySales.FirstOrDefault(ds =>
-		//	ds.Year == currentDate.Year &&
-		//	ds.Month == currentDate.Month &&
-		//	ds.Day == currentDate.Day);
-
-		//if (dailySale != null)
-		//{
-		//	dailySale.SalesCount += 1; // Mevcut günün satış sayısını artır
-		//}
-		//else
-		//{
-		//	dailySale = new DailySales
-		//	{
-		//		Year = currentDate.Year,
-		//		Month = currentDate.Month,
-		//		Day = currentDate.Day,
-		//		SalesCount = 1,
-		//		CategoryCompanyId = categoryCompany.Id
-		//	};
-		//	categoryCompany.DailySales.Add(dailySale); // Yeni bir günlük satış kaydı ekle
-		//}
+		
 
 		checkout.Id = Guid.NewGuid().ToString();
 		
@@ -120,30 +96,7 @@ public class CheckoutService : ICheckoutService
 		return _mapper.Map<CheckoutRequestDto>(checkout);
 	}
 
-	//public async Task<CheckoutRequestDto> UpdateCheckoutAsync(string id, CheckoutRequestDto requestDto)
-	//{
-	//	var checkout = await _context.Checkouts
-	//		.FirstOrDefaultAsync(c => c.Id == id);
 
-	//	if (checkout == null)
-	//		throw new ArgumentException($"Checkout with ID {id} not found.");
-
-	//	_mapper.Map(requestDto, checkout);
-
-	//	var (customer,company) = await GetOrAddCustomerAsync(requestDto);
-	//	checkout.CustomerId = customer.Id;
-	//	checkout.CustomerNumber = customer.PhoneNumber;
-	//	checkout.Customer = customer;
-
-
-	//	var (product,category,categoryCompany) = await GetOrAddProductAsync(requestDto.ProductName, requestDto.CategoryName);
-	//	checkout.ProductId = product.Id;
-
-	//	_context.Checkouts.Update(checkout);
-	//	await _context.SaveChangesAsync();
-
-	//	return _mapper.Map<CheckoutRequestDto>(checkout);
-	//}
 
 	public async Task<CheckoutRequestDto> UpdateCheckoutAsync(string id, CheckoutRequestDto requestDto)
 	{
@@ -311,19 +264,18 @@ public class CheckoutService : ICheckoutService
 	{
 		var categoryCompany = await _context.CategoryCompanies
 			.Include(c => c.Company)
-			.Include(c => c.DailySales) // DailySales'i dahil et
+			.Include(c => c.DailySales) 
 			.FirstOrDefaultAsync(c => c.CategoryCompanyName == categoryName);
 
 		if (categoryCompany == null)
 		{
-			// Yeni bir CategoryCompany oluşturuluyor
 			categoryCompany = new CategoryCompany
 			{
 				Id = Guid.NewGuid().ToString(),
 				CategoryCompanyName = categoryName,
 				CategoryGain = requestDto.Gain ?? 0,
 				CategoryExpense = requestDto.Expense ?? 0,
-				DailySales = new List<DailySales>() // DailySales'i başlat
+				DailySales = new List<DailySales>() 
 			};
 
 			await _context.CategoryCompanies.AddAsync(categoryCompany);
@@ -331,13 +283,11 @@ public class CheckoutService : ICheckoutService
 		}
 		else
 		{
-			// Mevcut CategoryCompany'yi güncelle
 			categoryCompany.CategoryGain += requestDto.Gain ?? 0;
 			categoryCompany.CategoryExpense += requestDto.Expense ?? 0;
 		}
 
-		// Günlük satışları güncelle
-		//var currentDate = DateTime.UtcNow;
+		
 		var dailySale = categoryCompany.DailySales.FirstOrDefault(ds =>
 			ds.Year == requestDto.DateTime.Value.Year &&
 			ds.Month == requestDto.DateTime.Value.Month &&
@@ -345,11 +295,10 @@ public class CheckoutService : ICheckoutService
 
 		if (dailySale != null)
 		{
-			dailySale.SalesCount += 1; // Mevcut günün satış sayısını artır
+			dailySale.SalesCount += 1; 
 		}
 		else
 		{
-			// Günlük satış kaydı oluştur
 			dailySale = new DailySales
 			{
 				Year = requestDto.DateTime.Value.Year,

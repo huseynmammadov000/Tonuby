@@ -12,7 +12,7 @@ using TonubyExcellApp.Data;
 namespace TonubyExcellApp.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250108090937_mig_1")]
+    [Migration("20250109110153_mig_1")]
     partial class mig_1
     {
         /// <inheritdoc />
@@ -60,11 +60,11 @@ namespace TonubyExcellApp.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<double?>("CategoryExpense")
-                        .HasColumnType("float");
+                    b.Property<decimal?>("CategoryExpense")
+                        .HasColumnType("decimal(18,2)");
 
-                    b.Property<double?>("CategoryGain")
-                        .HasColumnType("float");
+                    b.Property<decimal?>("CategoryGain")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("CompanyId")
                         .HasColumnType("nvarchar(450)");
@@ -175,11 +175,11 @@ namespace TonubyExcellApp.Migrations
                     b.Property<DateTime?>("DateTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<int?>("Expense")
-                        .HasColumnType("int");
+                    b.Property<decimal?>("Expense")
+                        .HasColumnType("decimal(18,2)");
 
-                    b.Property<int?>("Gain")
-                        .HasColumnType("int");
+                    b.Property<decimal?>("Gain")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("Note")
                         .HasColumnType("nvarchar(max)");

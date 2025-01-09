@@ -103,32 +103,27 @@ namespace TonubyExcellApp.Services.CategoryCompanyServices
 
 		public async Task<List<CategoryCompanyDto>> GetCategoryCompanyMonthlyReport(int year, int month)
 		{
-			// Tüm CategoryCompany'leri ve ilişkili DailySales verilerini al
 			var categoryCompanies = await _context.CategoryCompanies
-				.Include(cc => cc.DailySales) // DailySales ilişkisini dahil et
-				.Include(cc => cc.Company) // Şirket bilgisi gerekiyorsa
+				.Include(cc => cc.DailySales) 
+				.Include(cc => cc.Company) 
 				.ToListAsync();
 
-			// İlgili yıl ve aya göre DailySales verilerini filtrele
 			return categoryCompanies.Select(categoryCompany =>
 			{
-				// İlgili kategoriye ait DailySales verilerini filtrele
 				var monthlyDailySales = categoryCompany.DailySales
 					.Where(ds => ds.Year == year && ds.Month == month)
 					.ToList();
 
-				// Günlük satış verilerini DTO'ya dönüştür
 				var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
 				{
 					var daySales = monthlyDailySales.FirstOrDefault(ds => ds.Day == day);
 					return new DailySalesDto
 					{
 						Day = day,
-						SalesCount = daySales?.SalesCount ?? 0 // Günlük satış yoksa 0
+						SalesCount = daySales?.SalesCount ?? 0 
 					};
 				}).ToList();
 
-				// Aylık toplam kazanç ve gideri doğrudan al
 				return new CategoryCompanyDto
 				{
 					Id = categoryCompany.Id,
@@ -139,6 +134,54 @@ namespace TonubyExcellApp.Services.CategoryCompanyServices
 				};
 			}).ToList();
 		}
+
+		public async Task<List<CategoryCompanyDto>> GetCategoryMonthlyIncomeAndExpense(int year, int month)
+		{
+			var monthlyCheckouts = await _context.Checkouts
+				.Where(co => co.DateTime.HasValue &&
+							 co.DateTime.Value.Year == year &&
+							 co.DateTime.Value.Month == month)
+				.ToListAsync();
+
+			var categoryCompanies = await _context.CategoryCompanies
+				.Include(cc => cc.DailySales) 
+				.ToListAsync();
+
+			var categoryCompanyDtos = categoryCompanies.Select(categoryCompany =>
+			{
+				var relatedCheckouts = monthlyCheckouts
+					.Where(co => co.CategoryName == categoryCompany.CategoryCompanyName) 
+					.ToList();
+
+				var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
+				{
+					var daySales = relatedCheckouts
+						.Where(co => co.DateTime.HasValue && co.DateTime.Value.Day == day);
+
+					return new DailySalesDto
+					{
+						Day = day,
+						SalesCount = daySales.Count()
+					};
+				}).ToList();
+
+				var totalGain = relatedCheckouts.Sum(co => co.Gain ?? 0); 
+				var totalExpense = relatedCheckouts.Sum(co => co.Expense ?? 0); 
+
+				return new CategoryCompanyDto
+				{
+					Id = categoryCompany.Id,
+					CategoryCompanyName = categoryCompany.CategoryCompanyName,
+					DailySales = dailySales,
+					CategoryCompanyGain = totalGain,
+					CategoryCompanyExpense = totalExpense
+				};
+			}).ToList();
+
+			return categoryCompanyDtos;
+		}
+
+
 
 	}
 }

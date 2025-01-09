@@ -49,7 +49,6 @@ namespace TonubyExcellApp.Services.CustomerServices
 			var referance = await GetOrAddReferance(customerDto.ReferanceName);
 
 			customer.ReferanceId = referance.Id;
-			customer.Referance = referance;
 
 			await _context.Customers.AddAsync(customer);
 			await _context.SaveChangesAsync();

@@ -1,4 +1,5 @@
-﻿using TonubyExcellApp.Models.DTOs.CategoryCompany;
+﻿using TonubyExcellApp.Models.DTOs.Category;
+using TonubyExcellApp.Models.DTOs.CategoryCompany;
 using TonubyExcellApp.Models.DTOs.Product;
 
 namespace TonubyExcellApp.Services.CategoryCompanyServices
@@ -12,5 +13,7 @@ namespace TonubyExcellApp.Services.CategoryCompanyServices
 		Task<bool> DeleteCategoryCompanyAsync(string id);
 		Task<List<ProductDto>> GetProductsByCategoryCompanyIdAsync(string categoryCompanyId);
 		Task<List<CategoryCompanyDto>> GetCategoryCompanyMonthlyReport(int year, int month);
+		Task<List<CategoryCompanyDto>> GetCategoryMonthlyIncomeAndExpense(int year, int month);
+
 	}
 }

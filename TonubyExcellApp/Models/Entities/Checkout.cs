@@ -12,8 +12,8 @@
 
 		public string CategoryName { get; set; }
 
-		public int? Gain { get; set; } = 0; //Medaxil
-		public int? Expense { get; set; } = 0; //Mexaric
+		public decimal? Gain { get; set; } = 0; //Medaxil
+		public decimal? Expense { get; set; } = 0; //Mexaric
 		public DateTime? DateTime { get; set; }
 		public string? Note { get; set; }  //qeyd
 

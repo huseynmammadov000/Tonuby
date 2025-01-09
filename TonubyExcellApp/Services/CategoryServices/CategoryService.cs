@@ -70,20 +70,8 @@ namespace TonubyExcellApp.Services.CategoryServices
 
 			_mapper.Map(categoryDto, category);
 
-			//if (categoryDto.Products != null && categoryDto.Products.Count > 0)
-			//{
 
-			//	foreach (var product in categoryDto.Products)
-			//	{
-			//		var newProduct = _mapper.Map<Product>(product);
-			//		category.Products.Add(newProduct);
-			//	}
-			//	// ProductDto listesini Product nesnelerine dönüştür
-			//	//var newProducts = _mapper.Map<List<Product>>(categoryDto.Products);
-
-			//	//// Mevcut Product listesini güncelle
-			//	//category.Products = newProducts;
-			//}
+	
 			category.Id = id;
 			category.Products = null;
 
@@ -150,8 +138,8 @@ namespace TonubyExcellApp.Services.CategoryServices
 
 				var monthlyCheckouts = checkouts.Where(c => c.Product.CategoryId == category.Id);
 
-				double totalGain = monthlyCheckouts.Sum(c => c.Gain ?? 0);
-				double totalExpense = monthlyCheckouts.Sum(c => c.Expense ?? 0);
+				decimal totalGain = monthlyCheckouts.Sum(c => c.Gain ?? 0);
+				decimal totalExpense = monthlyCheckouts.Sum(c => c.Expense ?? 0);
 
 				return new CategoryDto
 				{
@@ -165,6 +153,7 @@ namespace TonubyExcellApp.Services.CategoryServices
 			}).ToList();
 		}
 
+		
 	}
 
 

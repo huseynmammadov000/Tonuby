@@ -13,8 +13,8 @@
 		public string ProductName { get; set; }
 		public string CategoryName { get; set; }
 
-		public int? Gain { get; set; }
-		public int? Expense { get; set; }
+		public decimal? Gain { get; set; }
+		public decimal? Expense { get; set; }
 		public string? Note { get; set; }
 		public DateTime? DateTime { get; set; } 
 	}
