@@ -9,7 +9,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	//[Authorize]
+	[Authorize]
 	public class CompanyController : ControllerBase
 	{
 		private readonly ICompanyService _companyService;

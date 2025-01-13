@@ -11,7 +11,7 @@ namespace TonubyExcellApp.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-//[Authorize]
+[Authorize]
 
 public class UserController : ControllerBase
 {

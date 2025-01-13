@@ -80,7 +80,7 @@ public class UserService : IUserService
 					StorageName = newMoneyStorage.StorageName,
 					Amount = newMoneyStorage.Amount,
 					CompanyId = companyId,
-					UserId = "7d20651a-4150-4ad1-a03d-797ecb719822"
+					UserId = _userProvider.GetId(),
 				};
 				await _appDbContext.MoneyStorages.AddAsync(newMoneyStorageEntity);
 			}
