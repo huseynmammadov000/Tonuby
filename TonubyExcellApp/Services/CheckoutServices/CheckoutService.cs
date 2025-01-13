@@ -160,6 +160,11 @@ public class CheckoutService : ICheckoutService
 			_context.PersonalCompanyCategories.Update(category);
 		}
 
+		var company = await _context.Companies.FirstOrDefaultAsync(c=> c.Id == checkout.CompanyId);
+		
+		var tb = checkout.Gain - checkout.Expense;
+		company.TotalBalance -= (double)tb;
+		_context.Companies.Update(company);
 		_context.Checkouts.Remove(checkout);
 		await _context.SaveChangesAsync();
 
@@ -236,13 +241,15 @@ public class CheckoutService : ICheckoutService
 
 			company.TotalBalance = (double)totalBalance;
 
-			await _context.SaveChangesAsync();
+			
 		}
 		else
 		{
-			company.TotalBalance = (double)totalBalance;
+			company.TotalBalance += (double)totalBalance;
+			_context.Companies.Update(company);
 		}
 
+		await _context.SaveChangesAsync();
 		var personalCompanyCategory = await GetOrAddPersonalCompanyCategoryAsync(checkoutRequestDto, company);
 
 		var product = await GetOrAddProductAsync(checkoutRequestDto, personalCompanyCategory.Id);
