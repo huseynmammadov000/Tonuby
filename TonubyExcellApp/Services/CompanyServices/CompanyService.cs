@@ -29,15 +29,15 @@ namespace TonubyExcellApp.Services.CompanyServices
 				CompanyName = companyDto.CompanyName
 			};
 
-			if (companyDto.CategoryCompanyNames != null && companyDto.CategoryCompanyNames.Any())
+			if (companyDto.PersonalCompanyCategoryNames != null && companyDto.PersonalCompanyCategoryNames.Any())
 			{
-				company.CategoryCompanies = companyDto.CategoryCompanyNames.Select(name => new CategoryCompany
+				company.PersonalCompanyCategories = companyDto.PersonalCompanyCategoryNames.Select(name => new PersonalCompanyCategory
 				{
 					Id = Guid.NewGuid().ToString(),
-					CategoryCompanyName = name,
+					PersonalCompanyCategoryName = name,
+					PersonalCompanyCategoryGain = 0,
+					PersonalCompanyCategoryExpense = 0,
 					CompanyId = company.Id,
-					CategoryGain = 0,
-					CategoryExpense = 0,
 					Company = company
 				}).ToList();
 			}
@@ -51,8 +51,7 @@ namespace TonubyExcellApp.Services.CompanyServices
 		public async Task<List<CompanyDto>> GetAllCompaniesAsync()
 		{
 			var companies = await _context.Companies
-				.Include(c => c.Customers)
-				.Include(c => c.CategoryCompanies)
+				.Include(c => c.PersonalCompanyCategories)
 				.ToListAsync();
 
 			return _mapper.Map<List<CompanyDto>>(companies);
@@ -61,7 +60,7 @@ namespace TonubyExcellApp.Services.CompanyServices
 		public async Task<CompanyDto> GetCompanyByIdAsync(string companyId)
 		{
 			var company = await _context.Companies
-		.Include(c => c.CategoryCompanies) 
+		.Include(c => c.PersonalCompanyCategories) 
 		.FirstOrDefaultAsync(c => c.Id == companyId);
 
 			if (company == null)
@@ -71,9 +70,11 @@ namespace TonubyExcellApp.Services.CompanyServices
 			{
 				Id = company.Id,
 				CompanyName = company.CompanyName,
-				CategoryCompanyNames = company.CategoryCompanies
-					?.Select(cc => cc.CategoryCompanyName) 
+				TotalBalance = company.TotalBalance,
+				PersonalCompanyCategoryNames = company.PersonalCompanyCategories
+					?.Select(cc => cc.PersonalCompanyCategoryName) 
 					.ToList()
+					
 			};
 
 			return companyDto;
@@ -82,106 +83,131 @@ namespace TonubyExcellApp.Services.CompanyServices
 		public async Task<CompanyDto> UpdateCompanyAsync(string companyId, CompanyDto companyDto)
 		{
 			var company = await _context.Companies
-				.Include(c => c.CategoryCompanies) 
+				.Include(c => c.PersonalCompanyCategories)
 				.FirstOrDefaultAsync(c => c.Id == companyId);
 
 			if (company == null)
 				throw new KeyNotFoundException("Şirket tapilmadi.");
 
+			// Şirket adını güncelle
 			company.CompanyName = companyDto.CompanyName;
+			var existingCategories = company.PersonalCompanyCategories ?? new List<PersonalCompanyCategory>();
 
-			if (companyDto.CategoryCompanyNames != null && companyDto.CategoryCompanyNames.Any())
+			// Silinecek kategorileri belirle
+			var categoriesToRemove = existingCategories
+				.Where(cc => !companyDto.PersonalCompanyCategoryNames.Contains(cc.PersonalCompanyCategoryName))
+				.ToList();
+
+			// Silinecek kategorileri kaldır
+			foreach (var category in categoriesToRemove)
 			{
-				var existingCategories = company.CategoryCompanies ?? new List<CategoryCompany>();
-
-				var categoriesToRemove = existingCategories
-					.Where(cc => !companyDto.CategoryCompanyNames.Contains(cc.CategoryCompanyName))
-					.ToList();
-
-				foreach (var category in categoriesToRemove)
-				{
-					company.CategoryCompanies.Remove(category);
-					_context.CategoryCompanies.Remove(category);
-				}
-
-				var categoriesToAdd = companyDto.CategoryCompanyNames
-					.Except(existingCategories.Select(cc => cc.CategoryCompanyName))
-					.ToList();
-
-				foreach (var categoryName in categoriesToAdd)
-				{
-					var newCategoryCompany = new CategoryCompany
-					{
-						Id = Guid.NewGuid().ToString(),
-						CategoryCompanyName = categoryName,
-						CompanyId = company.Id,
-						CategoryExpense = 0,
-						CategoryGain = 0,
-					};
-					if (company.CategoryCompanies == null)
-					{
-						company.CategoryCompanies = new List<CategoryCompany>();
-					}
-					newCategoryCompany.Id = Guid.NewGuid().ToString();
-
-					company.CategoryCompanies.Add(newCategoryCompany);
-					_context.CategoryCompanies.Add(newCategoryCompany);
-					
-					await _context.SaveChangesAsync();
-
-				}
-
+				_context.PersonalCompanyCategories.Remove(category);
 			}
 
+			if (companyDto.PersonalCompanyCategoryNames != null && companyDto.PersonalCompanyCategoryNames.Any())
+			{
+				// Mevcut kategorileri al
+			
+
+				// Eklenecek yeni kategorileri belirle
+				var categoriesToAdd = companyDto.PersonalCompanyCategoryNames
+					.Where(categoryName => !existingCategories.Any(cc => cc.PersonalCompanyCategoryName == categoryName))
+					.ToList();
+
+				// Yeni kategorileri oluştur ve ekle
+				foreach (var categoryName in categoriesToAdd)
+				{
+					var newPersonalCompanyCategory = new PersonalCompanyCategory
+					{
+						Id = Guid.NewGuid().ToString(), // Her yeni kategori için benzersiz bir ID oluştur
+						PersonalCompanyCategoryName = categoryName,
+						CompanyId = company.Id,
+						PersonalCompanyCategoryGain = 0,
+						PersonalCompanyCategoryExpense = 0
+					};
+
+					_context.PersonalCompanyCategories.Add(newPersonalCompanyCategory);
+					company.PersonalCompanyCategories.Add(newPersonalCompanyCategory); // Şirketle ilişkilendir
+				}
+			}
+
+			// Şirketi güncelle
+			_context.Companies.Update(company);
+
+			// Tüm değişiklikleri kaydet
 			await _context.SaveChangesAsync();
 
+			// DTO'ya dönüştür ve döndür
 			return _mapper.Map<CompanyDto>(company);
 		}
 
 
+
+
 		public async Task DeleteCompanyAsync(string companyId)
 		{
-			var relatedCustomers = _context.Customers.Where(c => c.CompanyId == companyId);
-			_context.Customers.RemoveRange(relatedCustomers);
-
-			var company = await _context.Companies.FindAsync(companyId);
-			
+			// Şirketi ilişkili verilerle birlikte alıyoruz
+			var company = await _context.Companies
+				.Include(c => c.PersonalCompanyCategories)
+				.ThenInclude(pcc => pcc.Products) // Kategorilere bağlı ürünleri dahil ediyoruz
+				.FirstOrDefaultAsync(c => c.Id == companyId);
 
 			if (company == null)
-				throw new KeyNotFoundException("Şirket tapilmadi	.");
+				throw new KeyNotFoundException("Şirket tapilmadi.");
 
+			// İlişkili kategorileri ve ürünleri sil
+			if (company.PersonalCompanyCategories != null && company.PersonalCompanyCategories.Any())
+			{
+				foreach (var category in company.PersonalCompanyCategories)
+				{
+					if (category.Products != null && category.Products.Any())
+					{
+						// Kategorilere bağlı ürünleri sil
+						_context.Products.RemoveRange(category.Products);
+					}
+				}
+
+				// Şirkete bağlı kategorileri sil
+				_context.PersonalCompanyCategories.RemoveRange(company.PersonalCompanyCategories);
+			}
+
+			// Şirketi sil
 			_context.Companies.Remove(company);
+
+			// Değişiklikleri kaydet
 			await _context.SaveChangesAsync();
 		}
 
-		public async Task<List<CustomerDto>> GetCompanyCustomersAsync(string companyId)
-		{
-			var company = await _context.Companies
-				.Include(c => c.Customers)
-				.FirstOrDefaultAsync(c => c.Id == companyId);
 
-			if (company == null)
-				throw new KeyNotFoundException("Şirket tapilmadi.");
 
-			return _mapper.Map<List<CustomerDto>>(company.Customers);
-		}
+		//public async Task<List<CustomerDto>> GetCompanyCustomersAsync(string companyId)
+		//{
+		//	var company = await _context.Companies
+		//		.Include(c => c.Customers)
+		//		.FirstOrDefaultAsync(c => c.Id == companyId);
 
-		public async Task<List<CategoryCompanyDto>> GetCompanyCategoriesAsync(string companyId)
-		{
-			var company = await _context.Companies
-				.Include(c => c.CategoryCompanies)
-				.FirstOrDefaultAsync(c => c.Id == companyId);
+		//	if (company == null)
+		//		throw new KeyNotFoundException("Şirket tapilmadi.");
 
-			if (company == null)
-				throw new KeyNotFoundException("Şirket tapilmadi.");
+		//	return _mapper.Map<List<CustomerDto>>(company.Customers);
+		//}
 
-			return _mapper.Map<List<CategoryCompanyDto>>(company.CategoryCompanies);
-		}
+		//public async Task<List<CategoryCompanyDto>> GetCompanyCategoriesAsync(string companyId)
+		//{
+		//	var company = await _context.Companies
+		//		.Include(c => c.CategoryCompanies)
+		//		.FirstOrDefaultAsync(c => c.Id == companyId);
+
+		//	if (company == null)
+		//		throw new KeyNotFoundException("Şirket tapilmadi.");
+
+		//	return _mapper.Map<List<CategoryCompanyDto>>(company.CategoryCompanies);
+		//}
 
 		public async Task<PaginatedListDto<CompanyDto>> GetAllCompaniesPaginationAsync(PaginationRequest paginationRequest)
 		{
 			var query = _context.Companies
-				.Include(c => c.CategoryCompanies) 
+				.Include(c => c.PersonalCompanyCategories)
 				.AsQueryable();
 
 			var totalItems = await query.CountAsync();
@@ -195,7 +221,7 @@ namespace TonubyExcellApp.Services.CompanyServices
 			{
 				Id = company.Id,
 				CompanyName = company.CompanyName,
-				CategoryCompanyNames = company.CategoryCompanies?.Select(cc => cc.CategoryCompanyName).ToList() 
+				PersonalCompanyCategoryNames = company.PersonalCompanyCategories?.Select(cc => cc.PersonalCompanyCategoryName).ToList()
 			}).ToList();
 
 			var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
@@ -248,7 +274,25 @@ namespace TonubyExcellApp.Services.CompanyServices
 			}).ToList();
 		}
 
+		public async Task<bool> MoneyTransferAsync(MoneyTransferDto moneyTransferDto)
+		{
+			var company1  = await _context.Companies.FirstOrDefaultAsync(c => c.CompanyName == moneyTransferDto.CompanyName1);
+			var company2  = await _context.Companies.FirstOrDefaultAsync(c => c.CompanyName == moneyTransferDto.CompanyName2);
+			
+			if(company1.TotalBalance < moneyTransferDto.Amount)
+			{
+				return false;
+			}
+			company2.TotalBalance += moneyTransferDto.Amount;
+			company1.TotalBalance -= moneyTransferDto.Amount;
 
+			 _context.Companies.Update(company1);
+			 _context.Companies.Update(company2);
+
+		 await	_context.SaveChangesAsync();
+			return true;
+
+		}
 	}
 }
 

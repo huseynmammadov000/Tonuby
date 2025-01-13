@@ -9,6 +9,6 @@ namespace TonubyExcellApp.Services.CategoryServices
 		Task<CategoryDto> GetCategoryByIdAsync(string id);
 		Task<CategoryDto> UpdateCategoryAsync(string id, CategoryDto categoryDto);
 		Task<bool> DeleteCategoryAsync(string id);
-		Task<List<CategoryDto>> GetCategoryMonthlyReport(int year, int month);
+		//Task<List<CategoryDto>> GetCategoryMonthlyReport(int year, int month);
 	}
 }

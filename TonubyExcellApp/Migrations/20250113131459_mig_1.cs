@@ -33,6 +33,7 @@ namespace TonubyExcellApp.Migrations
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     CompanyName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TotalBalance = table.Column<double>(type: "float", nullable: true),
                     CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -66,8 +67,6 @@ namespace TonubyExcellApp.Migrations
                     RefreshToken = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     RefreshTokenExpiry = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Role = table.Column<int>(type: "int", nullable: false),
-                    Bank = table.Column<double>(type: "float", nullable: true),
-                    Card = table.Column<double>(type: "float", nullable: true),
                     CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -95,7 +94,7 @@ namespace TonubyExcellApp.Migrations
                         column: x => x.CategoryId,
                         principalTable: "Categories",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -117,6 +116,28 @@ namespace TonubyExcellApp.Migrations
                         name: "FK_CategoryCompanies_Companies_CompanyId",
                         column: x => x.CompanyId,
                         principalTable: "Companies",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PersonalCompanyCategories",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PersonalCompanyCategoryName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PersonalCompanyCategoryGain = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    PersonalCompanyCategoryExpense = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
+                    CompanyId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PersonalCompanyCategories", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PersonalCompanyCategories_Companies_CompanyId",
+                        column: x => x.CompanyId,
+                        principalTable: "Companies",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -127,12 +148,11 @@ namespace TonubyExcellApp.Migrations
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     FullName = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CompanyName = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CompanyId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    CompanyName = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Profession = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Country = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ReferanceId = table.Column<string>(type: "nvarchar(450)", nullable: true),
-                    PhoneNumber = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PhoneNumber = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Email = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Status = table.Column<int>(type: "int", nullable: true),
                     Profit = table.Column<double>(type: "float", nullable: true),
@@ -145,12 +165,6 @@ namespace TonubyExcellApp.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Customers", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Customers_Companies_CompanyId",
-                        column: x => x.CompanyId,
-                        principalTable: "Companies",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Customers_Referances_ReferanceId",
                         column: x => x.ReferanceId,
@@ -186,6 +200,35 @@ namespace TonubyExcellApp.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "MoneyStorages",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    StorageName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Amount = table.Column<double>(type: "float", nullable: false),
+                    CompanyId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MoneyStorages", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_MoneyStorages_Companies_CompanyId",
+                        column: x => x.CompanyId,
+                        principalTable: "Companies",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MoneyStorages_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Notifications",
                 columns: table => new
                 {
@@ -207,33 +250,6 @@ namespace TonubyExcellApp.Migrations
                         principalTable: "Users",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Products",
-                columns: table => new
-                {
-                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    CategoryId = table.Column<string>(type: "nvarchar(450)", nullable: true),
-                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: true),
-                    CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Products", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Products_Categories_CategoryId",
-                        column: x => x.CategoryId,
-                        principalTable: "Categories",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
-                    table.ForeignKey(
-                        name: "FK_Products_Users_UserId",
-                        column: x => x.UserId,
-                        principalTable: "Users",
-                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -293,7 +309,8 @@ namespace TonubyExcellApp.Migrations
                     Month = table.Column<int>(type: "int", nullable: false),
                     Day = table.Column<int>(type: "int", nullable: false),
                     SalesCount = table.Column<int>(type: "int", nullable: false),
-                    CategoryCompanyId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PersonalCompanyCategoryId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    CategoryCompanyId = table.Column<string>(type: "nvarchar(450)", nullable: true),
                     CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -304,8 +321,46 @@ namespace TonubyExcellApp.Migrations
                         name: "FK_DailySales_CategoryCompanies_CategoryCompanyId",
                         column: x => x.CategoryCompanyId,
                         principalTable: "CategoryCompanies",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_DailySales_PersonalCompanyCategories_PersonalCompanyCategoryId",
+                        column: x => x.PersonalCompanyCategoryId,
+                        principalTable: "PersonalCompanyCategories",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Products",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Name = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    PersonalCompanyCategoryId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    CategoryId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    UserId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Products", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Products_Categories_CategoryId",
+                        column: x => x.CategoryId,
+                        principalTable: "Categories",
+                        principalColumn: "Id");
+                    table.ForeignKey(
+                        name: "FK_Products_PersonalCompanyCategories_PersonalCompanyCategoryId",
+                        column: x => x.PersonalCompanyCategoryId,
+                        principalTable: "PersonalCompanyCategories",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Products_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -344,11 +399,11 @@ namespace TonubyExcellApp.Migrations
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CompanyName = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     CustomerId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CustomerNumber = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CustomerCompanyName = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     ProductId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CategoryName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    CompanyId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    PersonalCompanyCategoryId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     Gain = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     Expense = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     DateTime = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -361,9 +416,21 @@ namespace TonubyExcellApp.Migrations
                 {
                     table.PrimaryKey("PK_Checkouts", x => x.Id);
                     table.ForeignKey(
+                        name: "FK_Checkouts_Companies_CompanyId",
+                        column: x => x.CompanyId,
+                        principalTable: "Companies",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
                         name: "FK_Checkouts_Customers_CustomerId",
                         column: x => x.CustomerId,
                         principalTable: "Customers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_Checkouts_PersonalCompanyCategories_PersonalCompanyCategoryId",
+                        column: x => x.PersonalCompanyCategoryId,
+                        principalTable: "PersonalCompanyCategories",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
@@ -371,7 +438,7 @@ namespace TonubyExcellApp.Migrations
                         column: x => x.ProductId,
                         principalTable: "Products",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Checkouts_Users_UserId",
                         column: x => x.UserId,
@@ -395,9 +462,19 @@ namespace TonubyExcellApp.Migrations
                 column: "CategoryId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Checkouts_CompanyId",
+                table: "Checkouts",
+                column: "CompanyId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Checkouts_CustomerId",
                 table: "Checkouts",
                 column: "CustomerId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Checkouts_PersonalCompanyCategoryId",
+                table: "Checkouts",
+                column: "PersonalCompanyCategoryId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Checkouts_ProductId",
@@ -410,11 +487,6 @@ namespace TonubyExcellApp.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Customers_CompanyId",
-                table: "Customers",
-                column: "CompanyId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Customers_ReferanceId",
                 table: "Customers",
                 column: "ReferanceId");
@@ -425,10 +497,14 @@ namespace TonubyExcellApp.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_DailySales_CategoryCompanyId_Year_Month_Day",
+                name: "IX_DailySales_CategoryCompanyId",
                 table: "DailySales",
-                columns: new[] { "CategoryCompanyId", "Year", "Month", "Day" },
-                unique: true);
+                column: "CategoryCompanyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_DailySales_PersonalCompanyCategoryId",
+                table: "DailySales",
+                column: "PersonalCompanyCategoryId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Debts_UserId",
@@ -446,14 +522,34 @@ namespace TonubyExcellApp.Migrations
                 column: "ManagerId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_MoneyStorages_CompanyId",
+                table: "MoneyStorages",
+                column: "CompanyId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MoneyStorages_UserId",
+                table: "MoneyStorages",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Notifications_UserId",
                 table: "Notifications",
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_PersonalCompanyCategories_CompanyId",
+                table: "PersonalCompanyCategories",
+                column: "CompanyId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Products_CategoryId",
                 table: "Products",
                 column: "CategoryId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Products_PersonalCompanyCategoryId",
+                table: "Products",
+                column: "PersonalCompanyCategoryId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Products_UserId",
@@ -488,6 +584,9 @@ namespace TonubyExcellApp.Migrations
                 name: "Meetings");
 
             migrationBuilder.DropTable(
+                name: "MoneyStorages");
+
+            migrationBuilder.DropTable(
                 name: "Notifications");
 
             migrationBuilder.DropTable(
@@ -506,13 +605,16 @@ namespace TonubyExcellApp.Migrations
                 name: "Categories");
 
             migrationBuilder.DropTable(
-                name: "Companies");
+                name: "PersonalCompanyCategories");
 
             migrationBuilder.DropTable(
                 name: "Referances");
 
             migrationBuilder.DropTable(
                 name: "Users");
+
+            migrationBuilder.DropTable(
+                name: "Companies");
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using System.Text.Json.Serialization;
+using TonubyExcellApp.Models.DTOs.MoneyStorage;
 using TonubyExcellApp.Models.Entities;
 
 namespace TonubyExcellApp.Models.DTOs.User
@@ -7,8 +8,7 @@ namespace TonubyExcellApp.Models.DTOs.User
 	{
 		public string FullName { get; set; } = null!;
 
-		public double? Bank { get; set; } 
-		public double? Card { get; set; }
-		public List<DebtDto>? Debts { get; set; }= new List<DebtDto>();
+
+		public List<MoneyStorageDto> MoneyStorages { get; set; } = new List<MoneyStorageDto>();
 	}
 }

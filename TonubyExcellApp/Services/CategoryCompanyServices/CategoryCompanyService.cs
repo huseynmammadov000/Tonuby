@@ -86,20 +86,20 @@ namespace TonubyExcellApp.Services.CategoryCompanyServices
 			return true;
 		}
 
-		public async Task<List<ProductDto>> GetProductsByCategoryCompanyIdAsync(string categoryCompanyId)
-		{
-			var categoryCompany = await _context.CategoryCompanies
-				.Include(cc => cc.Company)
-				.FirstOrDefaultAsync(cc => cc.Id == categoryCompanyId);
+		//public async Task<List<ProductDto>> GetProductsByCategoryCompanyIdAsync(string categoryCompanyId)
+		//{
+		//	var categoryCompany = await _context.CategoryCompanies
+		//		.Include(cc => cc.Company)
+		//		.FirstOrDefaultAsync(cc => cc.Id == categoryCompanyId);
 
-			if (categoryCompany == null) return null;
+		//	if (categoryCompany == null) return null;
 
-			var products = await _context.Products
-				.Where(p => p.CategoryId == categoryCompanyId)
-				.ToListAsync();
+		//	var products = await _context.Products
+		//		.Where(p => p.CategoryId == categoryCompanyId)
+		//		.ToListAsync();
 
-			return _mapper.Map<List<ProductDto>>(products);
-		}
+		//	return _mapper.Map<List<ProductDto>>(products);
+		//}
 
 		public async Task<List<CategoryCompanyDto>> GetCategoryCompanyMonthlyReport(int year, int month)
 		{
@@ -135,51 +135,51 @@ namespace TonubyExcellApp.Services.CategoryCompanyServices
 			}).ToList();
 		}
 
-		public async Task<List<CategoryCompanyDto>> GetCategoryMonthlyIncomeAndExpense(int year, int month)
-		{
-			var monthlyCheckouts = await _context.Checkouts
-				.Where(co => co.DateTime.HasValue &&
-							 co.DateTime.Value.Year == year &&
-							 co.DateTime.Value.Month == month)
-				.ToListAsync();
+		//public async Task<List<CategoryCompanyDto>> GetCategoryMonthlyIncomeAndExpense(int year, int month)
+		//{
+		//	var monthlyCheckouts = await _context.Checkouts
+		//		.Where(co => co.DateTime.HasValue &&
+		//					 co.DateTime.Value.Year == year &&
+		//					 co.DateTime.Value.Month == month)
+		//		.ToListAsync();
 
-			var categoryCompanies = await _context.CategoryCompanies
-				.Include(cc => cc.DailySales) 
-				.ToListAsync();
+		//	var categoryCompanies = await _context.CategoryCompanies
+		//		.Include(cc => cc.DailySales) 
+		//		.ToListAsync();
 
-			var categoryCompanyDtos = categoryCompanies.Select(categoryCompany =>
-			{
-				var relatedCheckouts = monthlyCheckouts
-					.Where(co => co.CategoryName == categoryCompany.CategoryCompanyName) 
-					.ToList();
+		//	var categoryCompanyDtos = categoryCompanies.Select(categoryCompany =>
+		//	{
+		//		var relatedCheckouts = monthlyCheckouts
+		//			.Where(co => co.CategoryName == categoryCompany.CategoryCompanyName) 
+		//			.ToList();
 
-				var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
-				{
-					var daySales = relatedCheckouts
-						.Where(co => co.DateTime.HasValue && co.DateTime.Value.Day == day);
+		//		var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
+		//		{
+		//			var daySales = relatedCheckouts
+		//				.Where(co => co.DateTime.HasValue && co.DateTime.Value.Day == day);
 
-					return new DailySalesDto
-					{
-						Day = day,
-						SalesCount = daySales.Count()
-					};
-				}).ToList();
+		//			return new DailySalesDto
+		//			{
+		//				Day = day,
+		//				SalesCount = daySales.Count()
+		//			};
+		//		}).ToList();
 
-				var totalGain = relatedCheckouts.Sum(co => co.Gain ?? 0); 
-				var totalExpense = relatedCheckouts.Sum(co => co.Expense ?? 0); 
+		//		var totalGain = relatedCheckouts.Sum(co => co.Gain ?? 0); 
+		//		var totalExpense = relatedCheckouts.Sum(co => co.Expense ?? 0); 
 
-				return new CategoryCompanyDto
-				{
-					Id = categoryCompany.Id,
-					CategoryCompanyName = categoryCompany.CategoryCompanyName,
-					DailySales = dailySales,
-					CategoryCompanyGain = totalGain,
-					CategoryCompanyExpense = totalExpense
-				};
-			}).ToList();
+		//		return new CategoryCompanyDto
+		//		{
+		//			Id = categoryCompany.Id,
+		//			CategoryCompanyName = categoryCompany.CategoryCompanyName,
+		//			DailySales = dailySales,
+		//			CategoryCompanyGain = totalGain,
+		//			CategoryCompanyExpense = totalExpense
+		//		};
+		//	}).ToList();
 
-			return categoryCompanyDtos;
-		}
+		//	return categoryCompanyDtos;
+		//}
 
 
 

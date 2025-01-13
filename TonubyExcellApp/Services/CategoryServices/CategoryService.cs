@@ -104,54 +104,54 @@ namespace TonubyExcellApp.Services.CategoryServices
 			return _mapper.Map<List<ProductDto>>(category.Products);
 		}
 
-		public async Task<List<CategoryDto>> GetCategoryMonthlyReport(int year, int month)
-		{
-			var startDate = new DateTime(year, month, 1);
-			var endDate = startDate.AddMonths(1).AddDays(-1);
+		//public async Task<List<CategoryDto>> GetCategoryMonthlyReport(int year, int month)
+		//{
+		//	var startDate = new DateTime(year, month, 1);
+		//	var endDate = startDate.AddMonths(1).AddDays(-1);
 
-			var categories = await _context.Categories
-				.Include(c => c.Products)
-				.ToListAsync();
+		//	var categories = await _context.Categories
+		//		.Include(c => c.Products)
+		//		.ToListAsync();
 
-			var checkouts = await _context.Checkouts
-				.Include(c => c.Product)
-				.Where(c => c.DateTime >= startDate && c.DateTime <= endDate)
-				.ToListAsync();
+		//	var checkouts = await _context.Checkouts
+		//		.Include(c => c.Product)
+		//		.Where(c => c.DateTime >= startDate && c.DateTime <= endDate)
+		//		.ToListAsync();
 
-			return categories.Select(category =>
-			{
-				var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
-				{
-					var dayStart = new DateTime(year, month, day);
-					var dayEnd = dayStart.AddDays(1);
+		//	return categories.Select(category =>
+		//	{
+		//		var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
+		//		{
+		//			var dayStart = new DateTime(year, month, day);
+		//			var dayEnd = dayStart.AddDays(1);
 
-					var dailyCheckouts = checkouts.Where(c =>
-						c.Product.CategoryId == category.Id &&
-						c.DateTime >= dayStart && c.DateTime < dayEnd);
+		//			var dailyCheckouts = checkouts.Where(c =>
+		//				c.Product.CategoryId == category.Id &&
+		//				c.DateTime >= dayStart && c.DateTime < dayEnd);
 
-					return new DailySalesDto
-					{
-						Day = day,
-						SalesCount = dailyCheckouts.Count() 
-					};
-				}).ToList();
+		//			return new DailySalesDto
+		//			{
+		//				Day = day,
+		//				SalesCount = dailyCheckouts.Count() 
+		//			};
+		//		}).ToList();
 
-				var monthlyCheckouts = checkouts.Where(c => c.Product.CategoryId == category.Id);
+		//		var monthlyCheckouts = checkouts.Where(c => c.Product.CategoryId == category.Id);
 
-				decimal totalGain = monthlyCheckouts.Sum(c => c.Gain ?? 0);
-				decimal totalExpense = monthlyCheckouts.Sum(c => c.Expense ?? 0);
+		//		decimal totalGain = monthlyCheckouts.Sum(c => c.Gain ?? 0);
+		//		decimal totalExpense = monthlyCheckouts.Sum(c => c.Expense ?? 0);
 
-				return new CategoryDto
-				{
-					Id = category.Id,
-					CategoryName = category.CategoryName,
-					DailySales = dailySales,
-					CategoryGain = totalGain, 
-					CategoryExpense = totalExpense, 
+		//		return new CategoryDto
+		//		{
+		//			Id = category.Id,
+		//			CategoryName = category.CategoryName,
+		//			DailySales = dailySales,
+		//			CategoryGain = totalGain, 
+		//			CategoryExpense = totalExpense, 
 					
-				};
-			}).ToList();
-		}
+		//		};
+		//	}).ToList();
+		//}
 
 		
 	}

@@ -150,24 +150,19 @@ namespace TonubyExcellApp.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("CategoryName")
+                    b.Property<string>("CompanyId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CompanyName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CustomerCompanyName")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("CustomerId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("CustomerNumber")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime?>("DateTime")
                         .HasColumnType("datetime2");
@@ -181,6 +176,10 @@ namespace TonubyExcellApp.Migrations
                     b.Property<string>("Note")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PersonalCompanyCategoryId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<string>("ProductId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -193,7 +192,11 @@ namespace TonubyExcellApp.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CompanyId");
+
                     b.HasIndex("CustomerId");
+
+                    b.HasIndex("PersonalCompanyCategoryId");
 
                     b.HasIndex("ProductId");
 
@@ -214,6 +217,9 @@ namespace TonubyExcellApp.Migrations
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime2");
 
+                    b.Property<double?>("TotalBalance")
+                        .HasColumnType("float");
+
                     b.Property<DateTime>("UpdatedTime")
                         .HasColumnType("datetime2");
 
@@ -227,11 +233,7 @@ namespace TonubyExcellApp.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<string>("CompanyId")
-                        .HasColumnType("nvarchar(450)");
-
                     b.Property<string>("CompanyName")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Country")
@@ -254,7 +256,6 @@ namespace TonubyExcellApp.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PhoneNumber")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Profession")
@@ -277,8 +278,6 @@ namespace TonubyExcellApp.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CompanyId");
-
                     b.HasIndex("ReferanceId");
 
                     b.HasIndex("UserId");
@@ -292,7 +291,6 @@ namespace TonubyExcellApp.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("CategoryCompanyId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("CreatedTime")
@@ -303,6 +301,10 @@ namespace TonubyExcellApp.Migrations
 
                     b.Property<int>("Month")
                         .HasColumnType("int");
+
+                    b.Property<string>("PersonalCompanyCategoryId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<int>("SalesCount")
                         .HasColumnType("int");
@@ -315,8 +317,9 @@ namespace TonubyExcellApp.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CategoryCompanyId", "Year", "Month", "Day")
-                        .IsUnique();
+                    b.HasIndex("CategoryCompanyId");
+
+                    b.HasIndex("PersonalCompanyCategoryId");
 
                     b.ToTable("DailySales");
                 });
@@ -393,6 +396,41 @@ namespace TonubyExcellApp.Migrations
                     b.ToTable("Meetings");
                 });
 
+            modelBuilder.Entity("TonubyExcellApp.Models.Entities.MoneyStorage", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("float");
+
+                    b.Property<string>("CompanyId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("StorageName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("MoneyStorages");
+                });
+
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Notification", b =>
                 {
                     b.Property<string>("Id")
@@ -429,6 +467,37 @@ namespace TonubyExcellApp.Migrations
                     b.ToTable("Notifications");
                 });
 
+            modelBuilder.Entity("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CompanyId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("PersonalCompanyCategoryExpense")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("PersonalCompanyCategoryGain")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("PersonalCompanyCategoryName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedTime")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId");
+
+                    b.ToTable("PersonalCompanyCategories");
+                });
+
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Product", b =>
                 {
                     b.Property<string>("Id")
@@ -444,6 +513,9 @@ namespace TonubyExcellApp.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PersonalCompanyCategoryId")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("UpdatedTime")
                         .HasColumnType("datetime2");
 
@@ -453,6 +525,8 @@ namespace TonubyExcellApp.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CategoryId");
+
+                    b.HasIndex("PersonalCompanyCategoryId");
 
                     b.HasIndex("UserId");
 
@@ -518,12 +592,6 @@ namespace TonubyExcellApp.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<double?>("Bank")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("Card")
-                        .HasColumnType("float");
-
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime2");
 
@@ -559,9 +627,8 @@ namespace TonubyExcellApp.Migrations
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.CategoryCompany", b =>
                 {
                     b.HasOne("TonubyExcellApp.Models.Entities.Company", "Company")
-                        .WithMany("CategoryCompanies")
-                        .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .WithMany()
+                        .HasForeignKey("CompanyId");
 
                     b.Navigation("Company");
                 });
@@ -582,7 +649,7 @@ namespace TonubyExcellApp.Migrations
                     b.HasOne("TonubyExcellApp.Models.Entities.Category", "Category")
                         .WithMany("MonthlySales")
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Category");
@@ -590,34 +657,45 @@ namespace TonubyExcellApp.Migrations
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Checkout", b =>
                 {
+                    b.HasOne("TonubyExcellApp.Models.Entities.Company", "Company")
+                        .WithMany("Checkouts")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("TonubyExcellApp.Models.Entities.Customer", "Customer")
                         .WithMany("Checkouts")
                         .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", "PersonalCompanyCategory")
+                        .WithMany("Checkouts")
+                        .HasForeignKey("PersonalCompanyCategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("TonubyExcellApp.Models.Entities.Product", "Product")
                         .WithMany("Checkouts")
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("TonubyExcellApp.Models.Entities.User", null)
                         .WithMany("Checkouts")
                         .HasForeignKey("UserId");
 
+                    b.Navigation("Company");
+
                     b.Navigation("Customer");
+
+                    b.Navigation("PersonalCompanyCategory");
 
                     b.Navigation("Product");
                 });
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Customer", b =>
                 {
-                    b.HasOne("TonubyExcellApp.Models.Entities.Company", "Company")
-                        .WithMany("Customers")
-                        .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("TonubyExcellApp.Models.Entities.Referance", "Referance")
                         .WithMany("Customers")
                         .HasForeignKey("ReferanceId");
@@ -626,26 +704,28 @@ namespace TonubyExcellApp.Migrations
                         .WithMany("Customers")
                         .HasForeignKey("UserId");
 
-                    b.Navigation("Company");
-
                     b.Navigation("Referance");
                 });
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.DailySales", b =>
                 {
-                    b.HasOne("TonubyExcellApp.Models.Entities.CategoryCompany", "CategoryCompany")
+                    b.HasOne("TonubyExcellApp.Models.Entities.CategoryCompany", null)
                         .WithMany("DailySales")
-                        .HasForeignKey("CategoryCompanyId")
+                        .HasForeignKey("CategoryCompanyId");
+
+                    b.HasOne("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", "PersonalCompanyCategory")
+                        .WithMany("DailySales")
+                        .HasForeignKey("PersonalCompanyCategoryId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("CategoryCompany");
+                    b.Navigation("PersonalCompanyCategory");
                 });
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Debt", b =>
                 {
                     b.HasOne("TonubyExcellApp.Models.Entities.User", "User")
-                        .WithMany("Debts")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -670,6 +750,25 @@ namespace TonubyExcellApp.Migrations
                     b.Navigation("Manager");
                 });
 
+            modelBuilder.Entity("TonubyExcellApp.Models.Entities.MoneyStorage", b =>
+                {
+                    b.HasOne("TonubyExcellApp.Models.Entities.Company", "Company")
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TonubyExcellApp.Models.Entities.User", "User")
+                        .WithMany("MoneyStorages")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Company");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Notification", b =>
                 {
                     b.HasOne("TonubyExcellApp.Models.Entities.User", "User")
@@ -681,18 +780,32 @@ namespace TonubyExcellApp.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", b =>
+                {
+                    b.HasOne("TonubyExcellApp.Models.Entities.Company", "Company")
+                        .WithMany("PersonalCompanyCategories")
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Company");
+                });
+
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Product", b =>
                 {
-                    b.HasOne("TonubyExcellApp.Models.Entities.Category", "Category")
+                    b.HasOne("TonubyExcellApp.Models.Entities.Category", null)
                         .WithMany("Products")
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .HasForeignKey("CategoryId");
+
+                    b.HasOne("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", "PersonalCompanyCategory")
+                        .WithMany("Products")
+                        .HasForeignKey("PersonalCompanyCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.HasOne("TonubyExcellApp.Models.Entities.User", null)
                         .WithMany("Products")
                         .HasForeignKey("UserId");
 
-                    b.Navigation("Category");
+                    b.Navigation("PersonalCompanyCategory");
                 });
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Subscription", b =>
@@ -720,14 +833,23 @@ namespace TonubyExcellApp.Migrations
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Company", b =>
                 {
-                    b.Navigation("CategoryCompanies");
+                    b.Navigation("Checkouts");
 
-                    b.Navigation("Customers");
+                    b.Navigation("PersonalCompanyCategories");
                 });
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Customer", b =>
                 {
                     b.Navigation("Checkouts");
+                });
+
+            modelBuilder.Entity("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", b =>
+                {
+                    b.Navigation("Checkouts");
+
+                    b.Navigation("DailySales");
+
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Product", b =>
@@ -746,7 +868,7 @@ namespace TonubyExcellApp.Migrations
 
                     b.Navigation("Customers");
 
-                    b.Navigation("Debts");
+                    b.Navigation("MoneyStorages");
 
                     b.Navigation("Notifications");
 

@@ -7,6 +7,8 @@ namespace TonubyExcellApp.Models.DTOs.Company
 	{
 		public string? Id { get; set; } // Company ID
 		public string CompanyName { get; set; } // Şirket adı
-		public List<string>? CategoryCompanyNames { get; set; }
+		public List<string>? PersonalCompanyCategoryNames { get; set; }
+		public double? TotalBalance { get; set; }
+
 	}
 }

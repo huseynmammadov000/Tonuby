@@ -25,18 +25,18 @@ namespace TonubyExcellApp.Controllers
 			return Ok(createdCategory);
 		}
 		[HttpGet("get-category-monthly-report")]
-		public async Task<IActionResult> GetCategoryMonthlyReport(int year, int month)
-		{
-			try
-			{
-				var report = await _categoryService.GetCategoryMonthlyReport(year, month);
-				return Ok(report);
-			}
-			catch (Exception ex)
-			{
-				return StatusCode(500, $"Internal server error: {ex.Message}");
-			}
-		}
+		//public async Task<IActionResult> GetCategoryMonthlyReport(int year, int month)
+		//{
+		//	try
+		//	{
+		//		var report = await _categoryService.GetCategoryMonthlyReport(year, month);
+		//		return Ok(report);
+		//	}
+		//	catch (Exception ex)
+		//	{
+		//		return StatusCode(500, $"Internal server error: {ex.Message}");
+		//	}
+		//}
 
 		[HttpGet("get-all-categories")]
 		public async Task<IActionResult> GetAllCategories()

@@ -7,7 +7,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	[Authorize]
+	//[Authorize]
 	public class CheckoutController : ControllerBase
 	{
 		private readonly ICheckoutService _checkoutService;
@@ -24,30 +24,30 @@ namespace TonubyExcellApp.Controllers
 			return Ok(createdCheckout);
 		}
 
-		
+
 
 		[HttpGet("get-all-checkouts")]
-		public async Task<ActionResult<PaginatedListDto<CheckoutRequestDto>>> GetAllCheckouts([FromQuery]PaginationRequest paginationRequest)
+		public async Task<ActionResult<PaginatedListDto<CheckoutRequestDto>>> GetAllCheckouts([FromQuery] string companyId, PaginationRequest paginationRequest)
 		{
-			var checkouts = await _checkoutService.GetAllCheckoutsAsync(paginationRequest);
+			var checkouts = await _checkoutService.GetAllCheckoutsByCompanyAsync(companyId,paginationRequest);
 			return Ok(checkouts);
 		}
 
-		[HttpGet("get-checkout/{id}")]
-		public async Task<IActionResult> GetCheckoutById(string id)
-		{
-			var checkout = await _checkoutService.GetCheckoutByIdAsync(id);
-			if (checkout == null)
-				return NotFound($"Checkout with ID {id} not found.");
-			return Ok(checkout);
-		}
+		//[HttpGet("get-checkout/{id}")]
+		//public async Task<IActionResult> GetCheckoutById(string id)
+		//{
+		//	var checkout = await _checkoutService.GetCheckoutByIdAsync(id);
+		//	if (checkout == null)
+		//		return NotFound($"Checkout with ID {id} not found.");
+		//	return Ok(checkout);
+		//}
 
-		[HttpPut("update-checkout/{id}")]
-		public async Task<IActionResult> UpdateCheckout(string id, [FromBody] CheckoutRequestDto request)
-		{
-			var updatedCheckout = await _checkoutService.UpdateCheckoutAsync(id, request);
-			return Ok(updatedCheckout);
-		}
+		//[HttpPut("update-checkout/{id}")]
+		//public async Task<IActionResult> UpdateCheckout(string id, [FromBody] CheckoutRequestDto request)
+		//{
+		//	var updatedCheckout = await _checkoutService.UpdateCheckoutAsync(id, request);
+		//	return Ok(updatedCheckout);
+		//}
 
 		[HttpDelete("delete/{id}")]
 		public async Task<IActionResult> DeleteCheckout(string id)

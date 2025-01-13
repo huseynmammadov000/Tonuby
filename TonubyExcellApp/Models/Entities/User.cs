@@ -17,8 +17,6 @@ public class User : BaseEntity
 	virtual public List<Notification>? Notifications { get; set; }
 	public ICollection<Subscription> Subscriptions { get; set; } = [];
 
-	public double? Bank { get; set; }
-	public double? Card { get; set; }
-	virtual public List<Debt>? Debts { get; set; } = new List<Debt>();
+	virtual public List<MoneyStorage> MoneyStorages { get; set; } = new List<MoneyStorage>();
 
 }

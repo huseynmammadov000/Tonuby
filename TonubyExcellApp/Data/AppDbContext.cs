@@ -24,69 +24,75 @@ namespace TonubyExcellApp.Data
 		public DbSet<Meeting> Meetings { get; set; }
 		public DbSet<Notification> Notifications { get; set; }
 		public DbSet<Subscription> Subscriptions { get; set; }
+		public DbSet<PersonalCompanyCategory> PersonalCompanyCategories { get; set; }
+		public DbSet<MoneyStorage> MoneyStorages { get; set; }
 
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
-			// Product - Category: One-to-Many
-			modelBuilder.Entity<Product>()
-				.HasOne(p => p.Category)
-				.WithMany(c => c.Products)
-				.HasForeignKey(p => p.CategoryId)
-				.OnDelete(DeleteBehavior.SetNull);
+			// PersonalCompanyCategory -> Company: One-to-Many
+			modelBuilder.Entity<PersonalCompanyCategory>()
+				.HasOne(pcc => pcc.Company)
+				.WithMany(c => c.PersonalCompanyCategories)
+				.HasForeignKey(pcc => pcc.CompanyId)
+				.OnDelete(DeleteBehavior.Cascade); 
 
-			// CategoryMonthlySales - Category: One-to-Many
+			// CategoryMonthlySales -> Category: One-to-Many
 			modelBuilder.Entity<CategoryMonthlySales>()
 				.HasOne(cms => cms.Category)
 				.WithMany(c => c.MonthlySales)
 				.HasForeignKey(cms => cms.CategoryId)
-				.OnDelete(DeleteBehavior.Cascade);
+				.OnDelete(DeleteBehavior.Restrict);
 
+			// User -> Debts: One-to-Many
 			modelBuilder.Entity<User>()
-			.HasMany(u => u.Debts)
-			.WithOne(d => d.User)
-			.HasForeignKey(d => d.UserId)
-			.OnDelete(DeleteBehavior.Cascade);
-			// Product - Checkout: One-to-Many
+				.HasMany(u => u.MoneyStorages)
+				.WithOne(d => d.User)
+				.HasForeignKey(d => d.UserId)
+				.OnDelete(DeleteBehavior.Cascade); 
+
+			// Checkout -> Product: One-to-Many
 			modelBuilder.Entity<Checkout>()
 				.HasOne(c => c.Product)
 				.WithMany(p => p.Checkouts)
 				.HasForeignKey(c => c.ProductId)
-				.OnDelete(DeleteBehavior.Cascade);
+				.OnDelete(DeleteBehavior.Restrict); 
 
-			// Customer - Checkout: One-to-Many
+			// Checkout -> Customer: One-to-Many
 			modelBuilder.Entity<Checkout>()
 				.HasOne(c => c.Customer)
 				.WithMany(cu => cu.Checkouts)
 				.HasForeignKey(c => c.CustomerId)
-				.OnDelete(DeleteBehavior.Cascade);
+				.OnDelete(DeleteBehavior.Restrict); 
 
-			// Customer - Company: One-to-Many
-			modelBuilder.Entity<Customer>()
+			// CategoryCompany -> DailySales: One-to-Many
+			modelBuilder.Entity<PersonalCompanyCategory>()
+				.HasMany(cc => cc.DailySales)
+				.WithOne(ds => ds.PersonalCompanyCategory)
+				.HasForeignKey(ds => ds.PersonalCompanyCategoryId)
+				.OnDelete(DeleteBehavior.Cascade); 
+
+		
+
+			// Company -> Checkout: One-to-Many
+			modelBuilder.Entity<Checkout>()
 				.HasOne(c => c.Company)
-				.WithMany(co => co.Customers)
+				.WithMany(c => c.Checkouts)
 				.HasForeignKey(c => c.CompanyId)
 				.OnDelete(DeleteBehavior.Restrict);
 
-			// Company - CategoryCompany: One-to-Many
-			modelBuilder.Entity<CategoryCompany>()
-				.HasOne(cc => cc.Company)
-				.WithMany(co => co.CategoryCompanies)
-				.HasForeignKey(cc => cc.CompanyId)
-				.OnDelete(DeleteBehavior.Cascade);
+			// PersonalCompanyCategory -> Checkout: One-to-Many
+			modelBuilder.Entity<Checkout>()
+		   .HasOne(c => c.PersonalCompanyCategory)
+		   .WithMany(pcc => pcc.Checkouts)
+		   .HasForeignKey(c => c.PersonalCompanyCategoryId)
+		   .OnDelete(DeleteBehavior.Cascade);
 
-			// CategoryCompany - DailySales: One-to-Many
-			modelBuilder.Entity<CategoryCompany>()
-				.HasMany(cc => cc.DailySales)
-				.WithOne(ds => ds.CategoryCompany)
-				.HasForeignKey(ds => ds.CategoryCompanyId)
-				.OnDelete(DeleteBehavior.Cascade);
+			modelBuilder.Entity<Product>()
+	   .HasOne(p => p.PersonalCompanyCategory)
+	   .WithMany(c => c.Products)
+	   .HasForeignKey(p => p.PersonalCompanyCategoryId)
+	   .OnDelete(DeleteBehavior.Cascade); // Cascade delete
 
-			// Unique Constraint for DailySales
-			modelBuilder.Entity<DailySales>()
-				.HasIndex(ds => new { ds.CategoryCompanyId, ds.Year, ds.Month, ds.Day })
-				.IsUnique();
-
-			// Optional: Customize any other configurations
 			base.OnModelCreating(modelBuilder);
 		}
 	}

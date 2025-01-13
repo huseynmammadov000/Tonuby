@@ -9,7 +9,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	[Authorize]
+	//[Authorize]
 	public class ProductController : ControllerBase
 	{
 		private readonly IProductService _productService;
@@ -78,6 +78,17 @@ namespace TonubyExcellApp.Controllers
 			if (!result)
 				return NotFound($"Product with ID {id} not found.");
 			return NoContent();
+		}
+
+		[HttpGet("category/{categoryName}")]
+		public async Task<IActionResult> GetProductsByCategoryName(string categoryName)
+		{
+			var products = await _productService.GetProductsByCategoryNameAsync(categoryName);
+
+			if (products == null || !products.Any())
+				return NotFound("No products found for the specified category.");
+
+			return Ok(products);
 		}
 	}
 }

@@ -8,12 +8,12 @@ namespace TonubyExcellApp.Services.CategoryCompanyServices
 	{
 		Task<CategoryCompanyDto> CreateCategoryCompanyAsync(CategoryCompanyDto categoryCompanyDto);
 		Task<List<CategoryCompanyDto>> GetAllCategoryCompaniesAsync();
-		Task<CategoryCompanyDto> GetCategoryCompanyByIdAsync(string id);
+		//Task<CategoryCompanyDto> GetCategoryCompanyByIdAsync(string id);
 		Task<CategoryCompanyDto> UpdateCategoryCompanyAsync(string id, CategoryCompanyDto categoryCompanyDto);
 		Task<bool> DeleteCategoryCompanyAsync(string id);
-		Task<List<ProductDto>> GetProductsByCategoryCompanyIdAsync(string categoryCompanyId);
-		Task<List<CategoryCompanyDto>> GetCategoryCompanyMonthlyReport(int year, int month);
-		Task<List<CategoryCompanyDto>> GetCategoryMonthlyIncomeAndExpense(int year, int month);
+		//Task<List<ProductDto>> GetProductsByCategoryCompanyIdAsync(string categoryCompanyId);
+		//Task<List<CategoryCompanyDto>> GetCategoryCompanyMonthlyReport(int year, int month);
+		//Task<List<CategoryCompanyDto>> GetCategoryMonthlyIncomeAndExpense(int year, int month);
 
 	}
 }

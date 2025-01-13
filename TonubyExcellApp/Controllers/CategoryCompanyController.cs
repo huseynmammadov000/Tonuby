@@ -42,16 +42,16 @@ namespace TonubyExcellApp.Controllers
 		}
 
 		// Get CategoryCompany by ID
-		[HttpGet("get-category-company/{id}")]
-		public async Task<IActionResult> GetCategoryCompanyById(string id)
-		{
-			var categoryCompany = await _categoryCompanyService.GetCategoryCompanyByIdAsync(id);
+		//[HttpGet("get-category-company/{id}")]
+		//public async Task<IActionResult> GetCategoryCompanyById(string id)
+		//{
+		//	var categoryCompany = await _categoryCompanyService.GetCategoryCompanyByIdAsync(id);
 
-			if (categoryCompany == null)
-				return NotFound(new { Message = "CategoryCompany not found." });
+		//	if (categoryCompany == null)
+		//		return NotFound(new { Message = "CategoryCompany not found." });
 
-			return Ok(categoryCompany);
-		}
+		//	return Ok(categoryCompany);
+		//}
 
 		// Update a CategoryCompany
 		[HttpPut("update-category-company/{id}")]
@@ -88,26 +88,26 @@ namespace TonubyExcellApp.Controllers
 		}
 
 		// Get products by CategoryCompany ID
-		[HttpGet("get-products-by-category-company/{categoryCompanyId}")]
-		public async Task<IActionResult> GetProductsByCategoryCompanyId(string categoryCompanyId)
-		{
-			var products = await _categoryCompanyService.GetProductsByCategoryCompanyIdAsync(categoryCompanyId);
-			return Ok(products);
-		}
+		//[HttpGet("get-products-by-category-company/{categoryCompanyId}")]
+		//public async Task<IActionResult> GetProductsByCategoryCompanyId(string categoryCompanyId)
+		//{
+		//	var products = await _categoryCompanyService.GetProductsByCategoryCompanyIdAsync(categoryCompanyId);
+		//	return Ok(products);
+		//}
 
 		// Get monthly report for CategoryCompany
-		[HttpGet("get-category-company-monthly-report")]
-		public async Task<IActionResult> GetCategoryCompanyMonthlyReport([FromQuery] int year, [FromQuery] int month)
-		{
-			var report = await _categoryCompanyService.GetCategoryCompanyMonthlyReport(year, month);
-			return Ok(report);
-		}
+		//[HttpGet("get-category-company-monthly-report")]
+		//public async Task<IActionResult> GetCategoryCompanyMonthlyReport([FromQuery] int year, [FromQuery] int month)
+		//{
+		//	var report = await _categoryCompanyService.GetCategoryCompanyMonthlyReport(year, month);
+		//	return Ok(report);
+		//}
 
-		[HttpGet("monthly-income-and-expense")]
-		public async Task<IActionResult> GetMonthlyIncomeAndExpense([FromQuery] int year, [FromQuery] int month)
-		{
-			var result = await _categoryCompanyService.GetCategoryMonthlyIncomeAndExpense(year, month);
-			return Ok(result);
-		}
+		//[HttpGet("monthly-income-and-expense")]
+		//public async Task<IActionResult> GetMonthlyIncomeAndExpense([FromQuery] int year, [FromQuery] int month)
+		//{
+		//	var result = await _categoryCompanyService.GetCategoryMonthlyIncomeAndExpense(year, month);
+		//	return Ok(result);
+		//}
 	}
 }

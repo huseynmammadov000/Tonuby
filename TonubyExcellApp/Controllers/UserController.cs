@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TonubyExcellApp.Models.DTOs.MoneyStorage;
 using TonubyExcellApp.Models.DTOs.User;
 using TonubyExcellApp.Models.Entities;
 using TonubyExcellApp.Providers;
@@ -10,7 +11,7 @@ namespace TonubyExcellApp.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize]
+//[Authorize]
 
 public class UserController : ControllerBase
 {
@@ -24,40 +25,22 @@ public class UserController : ControllerBase
 	}
 
 	// Add a new user
-	[HttpPost("add")]
-	public async Task<IActionResult> Add([FromBody] UserDto user)
+	[HttpGet("money-storage/{companyId}")]
+	public async Task<IActionResult> Get(string companyId)
 	{
-		var id = _userProvider.GetId();
-
-		var result = await _userService.Add(id, user);
-		return Ok(result);
-
-	}
-
-	// Edit an existing user
-	[HttpPut("edit")]
-	public async Task<IActionResult> Edit( [FromBody] UserDto user)
-	{
-		var id =  _userProvider.GetId();
-
-		var result = await _userService.Edit(id, user);
+		var result = await _userService.Get(companyId);
 		return Ok(result);
 	}
 
-	// Get user by ID
-	[HttpGet("get")]
-	public async Task<IActionResult> Get()
+	[HttpPost("analyze/{companyId}")]
+	public async Task<IActionResult> Analyze(string companyId, List<MoneyStorageDto> moneyStorages)
 	{
-
-		var result = await _userService.Get();
-		return Ok(result);
-	}
-
-	[HttpDelete("delete")]
-	public async Task<IActionResult> Delete([FromQuery] string debtorName)
-	{
-
-		var result = await _userService.Delete(debtorName);
-		return Ok(result);
+		var result = await _userService.Analyze(companyId,moneyStorages);
+		return Ok(new
+		{
+			TotalCategoryBalance = result.TotalCategoryBalance,
+			TotalMoneyStorageBalance = result.TotalMoneyStorageBalance,
+			Discrepancy = result.Discrepancy
+		});
 	}
 }

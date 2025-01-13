@@ -9,7 +9,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	[Authorize]
+	//[Authorize]
 	public class CompanyController : ControllerBase
 	{
 		private readonly ICompanyService _companyService;
@@ -32,6 +32,22 @@ namespace TonubyExcellApp.Controllers
 			return Ok(result);
 		}
 
+		// Add a new company
+		[HttpPost("money-transfer")]
+		public async Task<IActionResult> MoneyTransfer([FromBody] MoneyTransferDto moneyTransferDto)
+		{
+			try
+			{
+
+
+				var result =  await _companyService.MoneyTransferAsync(moneyTransferDto);
+				return Ok(result);
+			}
+			catch (Exception ex)
+			{
+				return Ok(ex.Message);
+			}
+		}
 
 		// Get all companies
 		[HttpGet("get-all-companies")]
@@ -89,20 +105,20 @@ namespace TonubyExcellApp.Controllers
 		}
 
 		// Get customers of a company
-		[HttpGet("{id}/customers")]
-		public async Task<IActionResult> GetCompanyCustomers(string id)
-		{
-			var result = await _companyService.GetCompanyCustomersAsync(id);
-			return Ok(result);
-		}
+		//[HttpGet("{id}/customers")]
+		//public async Task<IActionResult> GetCompanyCustomers(string id)
+		//{
+		//	//var result = await _companyService.GetCompanyCustomersAsync(id);
+		//	//return Ok(result);
+		//}
 
-		// Get categories of a company
-		[HttpGet("{id}/categories")]
-		public async Task<IActionResult> GetCompanyCategories(string id)
-		{
-			var result = await _companyService.GetCompanyCategoriesAsync(id);
-			return Ok(result);
-		}
+		//// Get categories of a company
+		//[HttpGet("{id}/categories")]
+		//public async Task<IActionResult> GetCompanyCategories(string id)
+		//{
+		//	//var result = await _companyService.GetCompanyCategoriesAsync(id);
+		//	//return Ok(result);
+		//}
 
 		// Get all companies with pagination
 		[HttpGet("get-all-paginated-companies")]

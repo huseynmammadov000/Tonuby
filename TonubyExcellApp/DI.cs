@@ -17,6 +17,7 @@ using TonubyExcellApp.Services.HomeServices;
 using TonubyExcellApp.Services.JWT;
 using TonubyExcellApp.Services.MeetingServices;
 using TonubyExcellApp.Services.Password;
+using TonubyExcellApp.Services.PersonalCompanyCategoryServices;
 using TonubyExcellApp.Services.ProductServices;
 using TonubyExcellApp.Services.PushNotificationServices;
 using TonubyExcellApp.Services.UserServices;
@@ -73,6 +74,8 @@ public static class DI
 		services.AddScoped<IMeetingService,MeetingService>();
 		services.AddScoped<IPushNotificationService,PushNotificationService>();
 		services.AddScoped<IHomeService,HomeService>();
+		services.AddScoped<IPersonalCompanyCategoryService,PersonalCompanyCategoryService>();
+
 
 		services.AddScoped<PushNotificationJob>();
 		services.AddScoped<HangfireScheduler>();
@@ -106,7 +109,7 @@ public static class DI
 	public static IServiceCollection AddDbContext(this IServiceCollection services, IConfiguration configuration)
 	{
 		services.AddDbContext<AppDbContext>(op => op.UseSqlServer(configuration.GetConnectionString("Default"))
-		.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
+		.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking).EnableSensitiveDataLogging()); 
 
 		return services;
 	}

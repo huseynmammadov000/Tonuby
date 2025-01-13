@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Data;
+using TonubyExcellApp.Models.DTOs.MoneyStorage;
 using TonubyExcellApp.Models.DTOs.User;
 using TonubyExcellApp.Models.Entities;
 using TonubyExcellApp.Providers;
@@ -17,158 +18,100 @@ public class UserService : IUserService
 		_userProvider = userProvider;
 	}
 
-	public async Task<UserDto> Add(string Id, UserDto user)
+	public async Task<List<MoneyStorageDto>> Get(string companyId)
 	{
-		var existingUser = await _appDbContext.Users.Include(u => u.Debts)
-			.FirstOrDefaultAsync(u => u.Id == Id);
-
-		if (existingUser == null)
+		// Şirketi kontrol et
+		var company = await _appDbContext.Companies.FirstOrDefaultAsync(c => c.Id == companyId);
+		if (company == null)
 		{
-			throw new Exception("User not found");
+			throw new Exception("Company not found.");
 		}
 
-		existingUser.Bank = user.Bank;
-		existingUser.Card = user.Card;
+		// Şirketin MoneyStorage kayıtlarını al
+		var moneyStorages = await _appDbContext.MoneyStorages
+			.Where(ms => ms.CompanyId == companyId)
+			.ToListAsync();
 
-		var currentDebts = existingUser.Debts.ToList();
-
-		foreach (var newDebt in user.Debts)
+		// MoneyStorage kayıtlarını DTO'ya dönüştür
+		var moneyStorageDtos = moneyStorages.Select(ms => new MoneyStorageDto
 		{
-			var existingDebt = currentDebts.FirstOrDefault(d => d.DebtorName == newDebt.DebtorName);
+			StorageName = ms.StorageName,
+			Amount = ms.Amount,
+			CompanyId = ms.CompanyId,
+			UserId = ms.UserId
+		}).ToList();
 
-			if (existingDebt != null)
+		return moneyStorageDtos;
+	}
+
+
+	public async Task<(double TotalCategoryBalance, double TotalMoneyStorageBalance, double Discrepancy)> Analyze(string companyId, List<MoneyStorageDto> moneyStorages)
+	{
+		// Şirketi kontrol et
+		var company = await _appDbContext.Companies.FirstOrDefaultAsync(c => c.Id == companyId);
+		if (company == null)
+		{
+			throw new Exception("Company not found");
+		}
+
+		// Mevcut MoneyStorage kayıtlarını al
+		var currentMoneyStorages = await _appDbContext.MoneyStorages
+			.Where(ms => ms.CompanyId == companyId)
+			.ToListAsync();
+
+		// Gelen MoneyStorage kayıtlarını işleme al
+		foreach (var newMoneyStorage in moneyStorages)
+		{
+			var existingMoneyStorage = currentMoneyStorages
+				.FirstOrDefault(ms => ms.StorageName == newMoneyStorage.StorageName);
+
+			if (existingMoneyStorage != null)
 			{
-				existingDebt.DebtorAmount = newDebt.DebtorAmount;
+				// Eğer mevcut MoneyStorage varsa, miktarını güncelle
+				existingMoneyStorage.Amount = newMoneyStorage.Amount;
+				_appDbContext.MoneyStorages.Update(existingMoneyStorage);
 			}
 			else
 			{
-				var newDebtEntity = new Debt
+				// Eğer mevcut değilse, yeni bir MoneyStorage ekle
+				var newMoneyStorageEntity = new MoneyStorage
 				{
 					Id = Guid.NewGuid().ToString(),
-					UserId = Id,
-					DebtorAmount = newDebt.DebtorAmount,
-					DebtorName = newDebt.DebtorName
+					StorageName = newMoneyStorage.StorageName,
+					Amount = newMoneyStorage.Amount,
+					CompanyId = companyId,
+					UserId = "7d20651a-4150-4ad1-a03d-797ecb719822"
 				};
-				existingUser.Debts.Add(newDebtEntity);
-				_appDbContext.Debts.Add(newDebtEntity);
+				await _appDbContext.MoneyStorages.AddAsync(newMoneyStorageEntity);
 			}
 		}
 
-		var debtsToRemove = currentDebts
-			.Where(d => user.Debts.All(nd => nd.DebtorName != d.DebtorName))
+		// Mevcut MoneyStorages içinde, gelen MoneyStorages'te olmayanları sil
+		var moneyStoragesToRemove = currentMoneyStorages
+			.Where(ms => moneyStorages.All(newMs => newMs.StorageName != ms.StorageName))
 			.ToList();
 
-		foreach (var debtToRemove in debtsToRemove)
+		foreach (var moneyStorageToRemove in moneyStoragesToRemove)
 		{
-			existingUser.Debts.Remove(debtToRemove);
-			_appDbContext.Debts.Remove(debtToRemove);
+			_appDbContext.MoneyStorages.Remove(moneyStorageToRemove);
 		}
-
-		_appDbContext.Users.Update(existingUser);
-		await _appDbContext.SaveChangesAsync();
-
-		var userDto = new UserDto
-		{
-			FullName = existingUser.FullName,
-			Bank = existingUser.Bank,
-			Card = existingUser.Card,
-			Debts = existingUser.Debts.Select(d => new DebtDto
-			{
-				DebtorName = d.DebtorName,
-				DebtorAmount = d.DebtorAmount,
-				UserId = d.UserId
-			}).ToList()
-		};
-
-		return userDto;
-	}
-
-
-
-
-	public async Task<UserDto> Edit(string Id, UserDto user)
-	{
-		var existingUser = await _appDbContext.Users.Include(u => u.Debts)
-	.FirstOrDefaultAsync(u => u.Id == Id);
-		if (existingUser == null)
-		{
-			throw new Exception("User not found");
-		}
-
-		existingUser.Bank = user.Bank;
-		existingUser.Card = user.Card;
-
-		foreach (var editDebt in user.Debts)
-		{
-			var existingDebt = existingUser.Debts.FirstOrDefault(d => d.DebtorName == editDebt.DebtorName);
-			existingDebt.DebtorAmount = editDebt.DebtorAmount;
-			existingDebt.DebtorName = editDebt.DebtorName;
-
-		
-			_appDbContext.Debts.Update(existingDebt);
-		}
-		_appDbContext.Users.Update(existingUser);
 
 		await _appDbContext.SaveChangesAsync();
 
-		var userDto = new UserDto
-		{
-			FullName = existingUser.FullName,
-			Bank = existingUser.Bank,
-			Card = existingUser.Card,
-			Debts = existingUser.Debts?.Select(d => new DebtDto
-			{
-				DebtorName = d.DebtorName,
-				DebtorAmount = d.DebtorAmount,
-				UserId = d.UserId
-			}).ToList()
-		};
+		var totalCategoryBalance = (double)company.TotalBalance;
 
-		return userDto;
-	}
+		// MoneyStorage'daki toplam bakiyeyi hesapla
+		var totalMoneyStorageBalance = await _appDbContext.MoneyStorages
+			.Where(ms => ms.CompanyId == companyId)
+			.SumAsync(ms => ms.Amount);
 
-	public async Task<UserDto> Get()
-	{
-		var id = _userProvider.GetId();
-
-		var existingUser = await _appDbContext.Users.Include(u => u.Debts)
-	.FirstOrDefaultAsync(u => u.Id == id);
+		// Farkı hesapla
+		var discrepancy = totalMoneyStorageBalance - totalCategoryBalance;
 
 
-		var userDto = new UserDto
-		{
-			FullName = existingUser.FullName,
-			Bank = existingUser.Bank,
-			Card = existingUser.Card,
-			Debts = existingUser.Debts?.Select(d => new DebtDto
-			{
-				DebtorName = d.DebtorName,
-				DebtorAmount = d.DebtorAmount,
-				UserId = d.UserId
-			}).ToList()
-		};
-
-		return userDto;
+		// Toplamlar ve farkı döndür
+		return (TotalCategoryBalance: totalCategoryBalance, TotalMoneyStorageBalance: totalMoneyStorageBalance, Discrepancy: discrepancy);
 	}
 
 
-	public async Task<bool> Delete(string debtorName)
-	{
-		var id = _userProvider.GetId();
-
-		var existingUser = await _appDbContext.Users.Include(u => u.Debts)
-	.FirstOrDefaultAsync(u => u.Id == id);
-
-		var debt = existingUser.Debts.FirstOrDefault(d => d.DebtorName == debtorName);
-		if(debt == null)
-		{
-			throw new Exception("Debt is null");
-		}
-
-		existingUser.Debts.Remove(debt);
-		_appDbContext.Debts.Remove(debt);
-		await _appDbContext.SaveChangesAsync();
-
-		return true;
-	}
 }
