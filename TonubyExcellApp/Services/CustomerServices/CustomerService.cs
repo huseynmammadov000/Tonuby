@@ -19,6 +19,12 @@ namespace TonubyExcellApp.Services.CustomerServices
 			_context = context;
 		}
 
+		public async Task<List<ReferanceDto>> GetAllReferanceAsync()
+		{
+			var referances  = await _context.Referances.ToListAsync();
+			return _mapper.Map<List<ReferanceDto>>(referances);
+		}
+
 		public async Task<List<SearchResponse>> Search(string? searchTerm)
 		{
 			var query = _context.Customers.AsQueryable();
@@ -127,13 +133,79 @@ namespace TonubyExcellApp.Services.CustomerServices
 
 		public async Task<bool> DeleteCustomerAsync(string id)
 		{
-			var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
-			if (customer == null) return false;
+			using var transaction = await _context.Database.BeginTransactionAsync();
+			try
+			{
+				// İlgili müşteri ile ilişkili tüm checkouts kayıtlarını alıyoruz
+				var checkouts = await _context.Checkouts
+					.Include(c => c.Company) // Şirket ilişkisini dahil ediyoruz
+					.Where(c => c.CustomerId == id)
+					.ToListAsync();
 
-			_context.Customers.Remove(customer);
-			await _context.SaveChangesAsync();
+				foreach (var checkout in checkouts)
+				{
+					if (checkout.Company != null)
+					{
+						// Şirketin TotalGain ve TotalExpense değerlerini güncelliyoruz
+						checkout.Company.TotalIncome -= (double)checkout.Gain;
+						checkout.Company.TotalExpense -= (double)checkout.Expense;
+						checkout.Company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
 
-			return true;
+						// Şirket güncelleme
+						_context.Companies.Update(checkout.Company);
+					}
+				}
+
+				// Checkout kayıtlarını siliyoruz
+				_context.Checkouts.RemoveRange(checkouts);
+
+				// Müşteriyi bul ve sil
+				var customer = await _context.Customers.FindAsync(id);
+				if (customer != null)
+				{
+					_context.Customers.Remove(customer);
+				}
+
+				// Değişiklikleri kaydet
+				await _context.SaveChangesAsync();
+				await transaction.CommitAsync();
+
+				return true;
+			}
+			catch
+			{
+				await transaction.RollbackAsync();
+				throw;
+			}
 		}
+
+		public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null)
+		{
+			var query = _context.Customers
+				.Include(c => c.Referance)
+				.AsQueryable();
+
+			if (!string.IsNullOrEmpty(referanceName) && referanceName != "all")
+			{
+				query = query.Where(c => c.Referance != null && c.Referance.ReferanceName == referanceName);
+			}
+
+
+			var totalItems = await query.CountAsync();
+
+			var customers = await query
+				.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
+				.Take(paginationRequest.PageSize)
+				.ToListAsync();
+
+			var customerDtos = _mapper.Map<List<CustomerDto>>(customers);
+
+			var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
+
+			return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
+		}
+
+
+
 	}
 }

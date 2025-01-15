@@ -13,10 +13,10 @@ namespace TonubyExcellApp.Models.DTOs.Customer
 		public string? ReferanceId { get; set; }
 		public string ReferanceName { get; set; }
 		public string PhoneNumber { get; set; }
-		public string Email { get; set; }
+		public string? Email { get; set; }
 		public EnumStatus Status { get; set; }
-		public double Profit { get; set; }
-		public double Expense { get; set; }
+		public double? Profit { get; set; } = 0;
+		public double? Expense { get; set; } = 0;
 		public string? Note { get; set; }
 	}
 }

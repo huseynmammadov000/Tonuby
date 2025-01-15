@@ -5,6 +5,7 @@ using TonubyExcellApp.Models.DTOs.Checkout;
 using TonubyExcellApp.Models.DTOs.Company;
 using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.MoneyStorage;
+using TonubyExcellApp.Models.DTOs.MoneyTransferData;
 using TonubyExcellApp.Models.DTOs.PersonalCompanyCategory;
 using TonubyExcellApp.Models.DTOs.Product;
 using TonubyExcellApp.Models.Entities;
@@ -33,8 +34,8 @@ public class MappingProfile : Profile
 			.ForMember(dest => dest.CreatedTime, opt => opt.MapFrom(src => src.CreatedDate ?? DateTime.Now)); // Eğer DTO'da CreatedDate yoksa mevcut tarihi alıyoruz
 																											  //	CreateMap<Product, ProductDto>()
 																											  //.ForMember(dest => dest.CategoryName, opt => opt.MapFrom(src => src.Category != null ? src.Category.CategoryName : null))
-																											  //.ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
-																											  //.ReverseMap();
+		CreateMap<DailySales, DailySalesDto>();                                           //.ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
+																						  //.ReverseMap();
 
 
 
@@ -57,12 +58,9 @@ public class MappingProfile : Profile
 		CreateMap<Checkout, CheckoutRequestDto>()
 				   .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
 				   .ForMember(dest => dest.CompanyId, opt => opt.MapFrom(src => src.CompanyId))
-				   .ForMember(dest => dest.CompanyName, opt => opt.MapFrom(src => src.Company.CompanyName))
 				   .ForMember(dest => dest.PersonalCompanyCategoryId, opt => opt.MapFrom(src => src.PersonalCompanyCategoryId))
-				   .ForMember(dest => dest.PersonalCompanyCategoryName, opt => opt.MapFrom(src => src.PersonalCompanyCategory.PersonalCompanyCategoryName))
 				   .ForMember(dest => dest.CustomerId, opt => opt.MapFrom(src => src.CustomerId))
-				   .ForMember(dest => dest.CustomerName, opt => opt.MapFrom(src => src.Customer.FullName))
-				   .ForMember(dest => dest.CustomerNumber, opt => opt.MapFrom(src => src.Customer.PhoneNumber))
+				   
 				   .ForMember(dest => dest.CustomerCompanyName, opt => opt.MapFrom(src => src.CustomerCompanyName))
 				   .ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
 				   .ForMember(dest => dest.ProductName, opt => opt.MapFrom(src => src.Product.Name))
@@ -79,7 +77,6 @@ public class MappingProfile : Profile
 	.ForMember(dest => dest.CustomerCompanyName, opt => opt.MapFrom(src => src.CustomerCompanyName))
 	.ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
 	.ForMember(dest => dest.PersonalCompanyCategoryId, opt => opt.MapFrom(src => src.PersonalCompanyCategoryId))
-	.ForPath(dest => dest.PersonalCompanyCategory.PersonalCompanyCategoryName, opt => opt.MapFrom(src => src.PersonalCompanyCategoryName))
 	.ForMember(dest => dest.Gain, opt => opt.MapFrom(src => src.Gain ?? 0)) // Default 0
 	.ForMember(dest => dest.Expense, opt => opt.MapFrom(src => src.Expense ?? 0)) // Default 0
 	.ForMember(dest => dest.Note, opt => opt.MapFrom(src => src.Note))
@@ -88,13 +85,13 @@ public class MappingProfile : Profile
 
 
 		CreateMap<Company, CompanyDto>()
+			.ForMember(dest => dest.TotalExpense , opt => opt.MapFrom(src => src.TotalExpense))
+			.ForMember(dest => dest.TotalIncome , opt => opt.MapFrom(src => src.TotalIncome))
+			.ForMember(dest => dest.TotalBalance , opt => opt.MapFrom(src => src.TotalBalance))
 	.ForMember(
 		dest => dest.PersonalCompanyCategoryNames, // Hedef DTO'nun alanı
 		opt => opt.MapFrom(
-			src => src.PersonalCompanyCategories.Select(c => c.PersonalCompanyCategoryName) // Kaynak modelin alanını seçiyoruz
-		)
-	)
-	.ReverseMap()
+			src => src.PersonalCompanyCategories.Select(c => c.PersonalCompanyCategoryName))).ReverseMap()
 	.ForPath(
 		src => src.PersonalCompanyCategories, // Kaynak modeldeki alan
 		opt => opt.MapFrom(
@@ -104,7 +101,7 @@ public class MappingProfile : Profile
 			})
 		)
 	);
-
+		CreateMap<Referance, ReferanceDto>().ReverseMap();
 		CreateMap<Product, ProductDto>()
 				.ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
 				.ForMember(dest => dest.Name, opt => opt.MapFrom(src => src.Name))
@@ -126,11 +123,14 @@ public class MappingProfile : Profile
 
 		CreateMap<Customer, CustomerDto>()
 			.ForMember(dest => dest.ReferanceName, opt => opt.MapFrom(src => src.Referance != null ? src.Referance.ReferanceName : null))
+			 .ForMember(dest => dest.CompanyName, opt => opt.MapFrom(src => src.CompanyName))
 			.ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.HasValue ? src.Status : EnumStatus.Undiscussed)) // Gelen değeri al, yoksa Active yap
 			.ForMember(dest => dest.Profit, opt => opt.MapFrom(src => src.Profit ?? 0))
 			.ForMember(dest => dest.Expense, opt => opt.MapFrom(src => src.Expense ?? 0))
 			.ForMember(dest => dest.Note, opt => opt.MapFrom(src => src.Note ?? string.Empty))
 			.ReverseMap();
+
+		CreateMap<MoneyTransferData, MoneyTransferDataDto>().ReverseMap();
 
 	}
 

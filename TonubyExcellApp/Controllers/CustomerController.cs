@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.Design;
 using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Pagination;
 using TonubyExcellApp.Models.Entities;
@@ -10,7 +11,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	[Authorize]
+	//[Authorize]
 	public class CustomerController : ControllerBase
 	{
 		private readonly ICustomerService _customerService;
@@ -84,5 +85,22 @@ namespace TonubyExcellApp.Controllers
 				return NotFound($"Customer with ID {id} not found.");
 			return NoContent();
 		}
+
+		[HttpGet("get-all-referances")]
+		public async Task<IActionResult> GetAllReferances()
+		{
+			var referances = await _customerService.GetAllReferanceAsync();
+			return Ok(referances);
+		}
+
+		[HttpGet("get-all-customers-by-referance")]
+		public async Task<IActionResult> GetAllCustomersByReferance([FromQuery]PaginationRequest paginationRequest,[FromQuery]string referanceName)
+		{
+			var result = await _customerService.GetAllCustomersByReferancePaginationAsync(paginationRequest, referanceName);
+			return Ok(result);
+		}
 	}
+
+
+
 }

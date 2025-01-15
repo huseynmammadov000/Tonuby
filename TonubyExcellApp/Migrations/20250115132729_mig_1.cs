@@ -33,6 +33,8 @@ namespace TonubyExcellApp.Migrations
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     CompanyName = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    TotalExpense = table.Column<double>(type: "float", nullable: true),
+                    TotalIncome = table.Column<double>(type: "float", nullable: true),
                     TotalBalance = table.Column<double>(type: "float", nullable: true),
                     CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
@@ -40,6 +42,25 @@ namespace TonubyExcellApp.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Companies", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "MoneyTransferDatas",
+                columns: table => new
+                {
+                    Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    SenderCompany = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SenderCompanyId = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    ReceiverCompany = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    ReceiverCompanyId = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Amount = table.Column<double>(type: "float", nullable: false),
+                    DateTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_MoneyTransferDatas", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -305,10 +326,10 @@ namespace TonubyExcellApp.Migrations
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    Year = table.Column<int>(type: "int", nullable: false),
-                    Month = table.Column<int>(type: "int", nullable: false),
-                    Day = table.Column<int>(type: "int", nullable: false),
+                    Date = table.Column<DateTime>(type: "datetime2", nullable: false),
                     SalesCount = table.Column<int>(type: "int", nullable: false),
+                    TotalGain = table.Column<double>(type: "float", nullable: false),
+                    TotalExpense = table.Column<double>(type: "float", nullable: false),
                     PersonalCompanyCategoryId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     CategoryCompanyId = table.Column<string>(type: "nvarchar(450)", nullable: true),
                     CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
@@ -401,9 +422,9 @@ namespace TonubyExcellApp.Migrations
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     CustomerId = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     CustomerCompanyName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ProductId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    CompanyId = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    PersonalCompanyCategoryId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    ProductId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    CompanyId = table.Column<string>(type: "nvarchar(450)", nullable: true),
+                    PersonalCompanyCategoryId = table.Column<string>(type: "nvarchar(450)", nullable: true),
                     Gain = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     Expense = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     DateTime = table.Column<DateTime>(type: "datetime2", nullable: true),
@@ -431,8 +452,7 @@ namespace TonubyExcellApp.Migrations
                         name: "FK_Checkouts_PersonalCompanyCategories_PersonalCompanyCategoryId",
                         column: x => x.PersonalCompanyCategoryId,
                         principalTable: "PersonalCompanyCategories",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Checkouts_Products_ProductId",
                         column: x => x.ProductId,
@@ -585,6 +605,9 @@ namespace TonubyExcellApp.Migrations
 
             migrationBuilder.DropTable(
                 name: "MoneyStorages");
+
+            migrationBuilder.DropTable(
+                name: "MoneyTransferDatas");
 
             migrationBuilder.DropTable(
                 name: "Notifications");

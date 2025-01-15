@@ -180,13 +180,48 @@ namespace TonubyExcellApp.Services.ProductServices
 		}
 		public async Task<bool> DeleteProductAsync(string id)
 		{
-			var product = await _context.Products.FirstOrDefaultAsync(p => p.Id == id);
-			if (product == null) return false;
+			using var transaction = await _context.Database.BeginTransactionAsync();
+			try
+			{
+				// İlişkili Checkouts kayıtlarını al
+				var checkouts = await _context.Checkouts
+					.Include(c=> c.Company)
+					.Where(c => c.ProductId == id)
+					.ToListAsync();
 
-			_context.Products.Remove(product);
-			await _context.SaveChangesAsync();
+				foreach (var checkout in checkouts)
+				{
+					if (checkout.Company != null)
+					{
+						// Şirketin TotalGain ve TotalExpense değerlerini güncelliyoruz
+						checkout.Company.TotalIncome -= (double)checkout.Gain;
+						checkout.Company.TotalExpense -= (double)checkout.Expense;
+						checkout.Company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
 
-			return true;
+						// Şirket güncelleme
+						_context.Companies.Update(checkout.Company);
+					}
+				}
+				_context.Checkouts.RemoveRange(checkouts);
+
+				// Ürünü sil
+				var product = await _context.Products.FindAsync(id);
+				if (product != null)
+				{
+					_context.Products.Remove(product);
+				}
+
+				// Değişiklikleri kaydet ve transaction'ı commit et
+				await _context.SaveChangesAsync();
+				await transaction.CommitAsync();
+
+				return true;
+			}
+			catch
+			{
+				await transaction.RollbackAsync();
+				throw;
+			}
 		}
 
 	

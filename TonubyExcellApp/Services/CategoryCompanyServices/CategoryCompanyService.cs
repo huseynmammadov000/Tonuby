@@ -101,39 +101,39 @@ namespace TonubyExcellApp.Services.CategoryCompanyServices
 		//	return _mapper.Map<List<ProductDto>>(products);
 		//}
 
-		public async Task<List<CategoryCompanyDto>> GetCategoryCompanyMonthlyReport(int year, int month)
-		{
-			var categoryCompanies = await _context.CategoryCompanies
-				.Include(cc => cc.DailySales) 
-				.Include(cc => cc.Company) 
-				.ToListAsync();
+		//public async Task<List<CategoryCompanyDto>> GetCategoryCompanyMonthlyReport(int year, int month)
+		//{
+		//	var categoryCompanies = await _context.CategoryCompanies
+		//		.Include(cc => cc.DailySales) 
+		//		.Include(cc => cc.Company) 
+		//		.ToListAsync();
 
-			return categoryCompanies.Select(categoryCompany =>
-			{
-				var monthlyDailySales = categoryCompany.DailySales
-					.Where(ds => ds.Year == year && ds.Month == month)
-					.ToList();
+		//	return categoryCompanies.Select(categoryCompany =>
+		//	{
+		//		var monthlyDailySales = categoryCompany.DailySales
+		//			.Where(ds => ds.Year == year && ds.Month == month)
+		//			.ToList();
 
-				var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
-				{
-					var daySales = monthlyDailySales.FirstOrDefault(ds => ds.Day == day);
-					return new DailySalesDto
-					{
-						Day = day,
-						SalesCount = daySales?.SalesCount ?? 0 
-					};
-				}).ToList();
+		//		var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
+		//		{
+		//			var daySales = monthlyDailySales.FirstOrDefault(ds => ds.Day == day);
+		//			return new DailySalesDto
+		//			{
+		//				Day = day,
+		//				SalesCount = daySales?.SalesCount ?? 0 
+		//			};
+		//		}).ToList();
 
-				return new CategoryCompanyDto
-				{
-					Id = categoryCompany.Id,
-					CategoryCompanyName = categoryCompany.CategoryCompanyName,
-					DailySales = dailySales,
-					CategoryCompanyGain = categoryCompany.CategoryGain ?? 0,
-					CategoryCompanyExpense = categoryCompany.CategoryExpense ?? 0
-				};
-			}).ToList();
-		}
+		//		return new CategoryCompanyDto
+		//		{
+		//			Id = categoryCompany.Id,
+		//			CategoryCompanyName = categoryCompany.CategoryCompanyName,
+		//			DailySales = dailySales,
+		//			CategoryCompanyGain = categoryCompany.CategoryGain ?? 0,
+		//			CategoryCompanyExpense = categoryCompany.CategoryExpense ?? 0
+		//		};
+		//	}).ToList();
+		//}
 
 		//public async Task<List<CategoryCompanyDto>> GetCategoryMonthlyIncomeAndExpense(int year, int month)
 		//{

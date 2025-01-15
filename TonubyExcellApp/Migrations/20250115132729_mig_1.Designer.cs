@@ -12,7 +12,7 @@ using TonubyExcellApp.Data;
 namespace TonubyExcellApp.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250113131459_mig_1")]
+    [Migration("20250115132729_mig_1")]
     partial class mig_1
     {
         /// <inheritdoc />
@@ -154,7 +154,6 @@ namespace TonubyExcellApp.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("CompanyId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("CreatedTime")
@@ -180,11 +179,9 @@ namespace TonubyExcellApp.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PersonalCompanyCategoryId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("ProductId")
-                        .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("UpdatedTime")
@@ -221,6 +218,12 @@ namespace TonubyExcellApp.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<double?>("TotalBalance")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("TotalExpense")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("TotalIncome")
                         .HasColumnType("float");
 
                     b.Property<DateTime>("UpdatedTime")
@@ -299,11 +302,8 @@ namespace TonubyExcellApp.Migrations
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Day")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Month")
-                        .HasColumnType("int");
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("PersonalCompanyCategoryId")
                         .IsRequired()
@@ -312,11 +312,14 @@ namespace TonubyExcellApp.Migrations
                     b.Property<int>("SalesCount")
                         .HasColumnType("int");
 
+                    b.Property<double>("TotalExpense")
+                        .HasColumnType("float");
+
+                    b.Property<double>("TotalGain")
+                        .HasColumnType("float");
+
                     b.Property<DateTime>("UpdatedTime")
                         .HasColumnType("datetime2");
-
-                    b.Property<int>("Year")
-                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -432,6 +435,42 @@ namespace TonubyExcellApp.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("MoneyStorages");
+                });
+
+            modelBuilder.Entity("TonubyExcellApp.Models.Entities.MoneyTransferData", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("float");
+
+                    b.Property<DateTime>("CreatedTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("DateTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ReceiverCompany")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReceiverCompanyId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SenderCompany")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SenderCompanyId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("UpdatedTime")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("MoneyTransferDatas");
                 });
 
             modelBuilder.Entity("TonubyExcellApp.Models.Entities.Notification", b =>
@@ -663,8 +702,7 @@ namespace TonubyExcellApp.Migrations
                     b.HasOne("TonubyExcellApp.Models.Entities.Company", "Company")
                         .WithMany("Checkouts")
                         .HasForeignKey("CompanyId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TonubyExcellApp.Models.Entities.Customer", "Customer")
                         .WithMany("Checkouts")
@@ -672,17 +710,14 @@ namespace TonubyExcellApp.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", "PersonalCompanyCategory")
+                    b.HasOne("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", null)
                         .WithMany("Checkouts")
-                        .HasForeignKey("PersonalCompanyCategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("PersonalCompanyCategoryId");
 
                     b.HasOne("TonubyExcellApp.Models.Entities.Product", "Product")
                         .WithMany("Checkouts")
                         .HasForeignKey("ProductId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("TonubyExcellApp.Models.Entities.User", null)
                         .WithMany("Checkouts")
@@ -691,8 +726,6 @@ namespace TonubyExcellApp.Migrations
                     b.Navigation("Company");
 
                     b.Navigation("Customer");
-
-                    b.Navigation("PersonalCompanyCategory");
 
                     b.Navigation("Product");
                 });

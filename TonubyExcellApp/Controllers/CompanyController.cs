@@ -1,15 +1,18 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Models.DTOs.Company;
+using TonubyExcellApp.Models.DTOs.MoneyTransferData;
 using TonubyExcellApp.Models.DTOs.Pagination;
+using TonubyExcellApp.Models.Entities;
 using TonubyExcellApp.Services.CompanyServices;
 
 namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	[Authorize]
+	//[Authorize]
 	public class CompanyController : ControllerBase
 	{
 		private readonly ICompanyService _companyService;
@@ -32,7 +35,6 @@ namespace TonubyExcellApp.Controllers
 			return Ok(result);
 		}
 
-		// Add a new company
 		[HttpPost("money-transfer")]
 		public async Task<IActionResult> MoneyTransfer([FromBody] MoneyTransferDto moneyTransferDto)
 		{
@@ -48,6 +50,16 @@ namespace TonubyExcellApp.Controllers
 				return Ok(ex.Message);
 			}
 		}
+
+		[HttpGet("get-money-transfers")]
+		public async Task<IActionResult> GetMoneyTransfers([FromQuery]string companyId, [FromQuery] PaginationRequest paginationRequest)
+		{
+			var result = await _companyService.GetMoneyTransferDatas(companyId,paginationRequest);
+
+			return Ok(result);
+		}
+
+	
 
 		// Get all companies
 		[HttpGet("get-all-companies")]
@@ -128,6 +140,13 @@ namespace TonubyExcellApp.Controllers
 			return Ok(result);
 		}
 
+		[HttpGet("get-all-personal-company-categories-by-company")]
+		public async Task<IActionResult> GetAllPersonalCompanyCategoriesByCompany([FromQuery] string companyId)
+		{
+			var result = await _companyService.GetAllPersonalCompanyCategoriesByCompany(companyId);
+			return Ok(result);
+		}
+
 		[HttpGet("{companyId}/categories-monthly-report")]
 		public async Task<IActionResult> GetCompanyCategoryMonthlyReport(string companyId, int year, int month)
 		{
@@ -145,5 +164,7 @@ namespace TonubyExcellApp.Controllers
 				return StatusCode(500, new { message = "An error occurred while retrieving the report.", error = ex.Message });
 			}
 		}
+
+
 	}
 }

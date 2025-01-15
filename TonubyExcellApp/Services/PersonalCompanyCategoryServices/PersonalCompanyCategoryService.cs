@@ -22,6 +22,29 @@ namespace TonubyExcellApp.Services.PersonalCompanyCategoryServices
 			_context = context;
 		}
 
+		public async Task<List<PersonalCompanyCategoryDto>> GetDailySalesByCategoriesAsync(string companyId, DateTime startDate, DateTime endDate)
+		{
+			// Şirket ID'sine ve tarih aralığına göre kategorileri alıyoruz
+			var categories = await _context.PersonalCompanyCategories
+				.Include(pcc => pcc.DailySales) // DailySales ile birlikte getir
+				.Where(pcc => pcc.CompanyId == companyId)
+				.ToListAsync();
+
+			// Her kategori için DailySales'leri tarih aralığına göre filtreliyoruz
+			foreach (var category in categories)
+			{
+				category.DailySales = category.DailySales
+					.Where(ds => ds.Date >= startDate && ds.Date <= endDate)
+					.ToList();
+			}
+
+			// Kategorileri DTO'ya dönüştürüyoruz
+			var categoryDtos = _mapper.Map<List<PersonalCompanyCategoryDto>>(categories);
+
+			return categoryDtos;
+		}
+
+
 		public async Task<PersonalCompanyCategoryDto> CreatePersonalCompanyCategoryAsync(PersonalCompanyCategoryDto personalCompanyCategoryDto)
 		{
 			// Kategori ismine göre var olan bir kategori kontrol ediliyor
@@ -59,25 +82,97 @@ namespace TonubyExcellApp.Services.PersonalCompanyCategoryServices
 
 		public async Task<bool> DeletePersonalCompanyCategoryAsync(string id)
 		{
-			// Kategori ID'sine göre ilgili kategori bulunuyor
-			var category = await _context.PersonalCompanyCategories
-				.FirstOrDefaultAsync(c => c.Id == id);
-
-			// Eğer kategori bulunamazsa hata fırlatılıyor
-			if (category == null)
+			using var transaction = await _context.Database.BeginTransactionAsync();
+			try
 			{
-				throw new KeyNotFoundException($"ID'si '{id}' olan kategori bulunamadı.");
+				// Kategoriye bağlı ürünleri al
+				var products = await _context.Products
+					.Where(p => p.PersonalCompanyCategoryId == id)
+					.ToListAsync();
+
+				foreach (var product in products)
+				{
+					// Ürünlere bağlı checkouts'ları al
+					var checkouts = await _context.Checkouts
+						.Where(c => c.ProductId == product.Id)
+						.ToListAsync();
+
+					foreach (var checkout in checkouts)
+					{
+						if (!string.IsNullOrEmpty(checkout.CompanyId))
+						{
+							// Şirketi önce Local olarak kontrol et
+							var company = _context.Companies.Local.FirstOrDefault(c => c.Id == checkout.CompanyId);
+
+							if (company == null)
+							{
+								// Eğer Local'de yoksa veritabanından yükle
+								company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
+							}
+
+							if (company != null)
+							{
+								// Şirketin toplam değerlerini güncelle
+								company.TotalIncome -= (double)checkout.Gain;
+								company.TotalExpense -= (double)checkout.Expense;
+								company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
+
+								_context.Companies.Update(company);
+							}
+						}
+					}
+
+					// Checkouts'ları sil
+					_context.Checkouts.RemoveRange(checkouts);
+
+					// Ürünü sil
+					_context.Products.Remove(product);
+				}
+
+				// Kategoriyi al
+				var category = await _context.PersonalCompanyCategories.FindAsync(id);
+				if (category != null)
+				{
+					// Şirketi önce Local olarak kontrol et
+					var company = _context.Companies.Local.FirstOrDefault(c => c.Id == category.CompanyId);
+
+					if (company == null)
+					{
+						// Eğer Local'de yoksa veritabanından yükle
+						company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == category.CompanyId);
+					}
+
+					if (company != null)
+					{
+						// Şirketin toplam değerlerini güncelle
+						company.TotalIncome -= (double)category.PersonalCompanyCategoryGain;
+						company.TotalExpense -= (double)category.PersonalCompanyCategoryExpense;
+						company.TotalBalance -= ((double)category.PersonalCompanyCategoryGain - (double)category.PersonalCompanyCategoryExpense);
+
+						_context.Companies.Update(company);
+					}
+
+					// Kategoriyi sil
+					_context.PersonalCompanyCategories.Remove(category);
+				}
+
+				await _context.SaveChangesAsync();
+				await transaction.CommitAsync();
+
+				return true;
 			}
-
-			// Kategori veritabanından kaldırılıyor
-			_context.PersonalCompanyCategories.Remove(category);
-
-			// Değişiklikleri kaydet
-			await _context.SaveChangesAsync();
-
-			// Silme işlemi başarılı olduğunda true döndürülüyor
-			return true;
+			catch
+			{
+				await transaction.RollbackAsync();
+				throw;
+			}
 		}
+
+
+
+
+
+
 
 		public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoriesByCompanyIdAsync(string companyId)
 		{
@@ -192,107 +287,117 @@ namespace TonubyExcellApp.Services.PersonalCompanyCategoryServices
 			};
 		}
 
-
-		public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyReport(string companyId, int year, int month)
+		public Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyReport(string companyId, int year, int month)
 		{
-			// Şirkete ait PersonalCompanyCategory'leri ve DailySales'lerini getiriyoruz
-			var personalCompanyCategories = await _context.PersonalCompanyCategories
-				.Where(pcc => pcc.CompanyId == companyId)
-				.Include(pcc => pcc.DailySales) // DailySales ile ilişkiyi yüklüyoruz
-				.ToListAsync();
+			throw new NotImplementedException();
+		}
 
-			// Eğer kategori bulunmazsa hata fırlatılıyor
-			if (personalCompanyCategories == null || personalCompanyCategories.Count == 0)
-			{
-				throw new KeyNotFoundException("Bu şirkete ait PersonalCompanyCategory bulunamadı.");
-			}
-
-			// Kategorileri dönüştürüyoruz
-			return personalCompanyCategories.Select(personalCompanyCategory =>
-			{
-				// Belirtilen yıl ve aya ait günlük satış verilerini filtrele
-				var monthlyDailySales = personalCompanyCategory.DailySales
-					.Where(ds => ds.Year == year && ds.Month == month)
-					.ToList();
-
-				// Ay içindeki tüm günler için satışları hesapla
-				var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
-				{
-					var daySales = monthlyDailySales.FirstOrDefault(ds => ds.Day == day);
-					return new DailySalesDto
-					{
-						Day = day,
-						SalesCount = daySales?.SalesCount ?? 0 // Eğer o gün için satış yoksa 0 döndür
-					};
-				}).ToList();
-
-				// DTO'ya dönüştür
-				return new PersonalCompanyCategoryDto
-				{
-					Id = personalCompanyCategory.Id,
-					PersonalCompanyCategoryName = personalCompanyCategory.PersonalCompanyCategoryName,
-					DailySales = dailySales,
-					PersonalCompanyCategoryGain = personalCompanyCategory.PersonalCompanyCategoryGain ?? 0,
-					PersonalCompanyCategoryExpense = personalCompanyCategory.PersonalCompanyCategoryExpense ?? 0
-				};
-			}).ToList();
+		public Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyIncomeAndExpenseAsync(string companyId, int year, int month)
+		{
+			throw new NotImplementedException();
 		}
 
 
-		public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyIncomeAndExpenseAsync(string companyId, int year, int month)
-		{
-			// Belirtilen yıl ve aya ait tüm Checkout'ları alıyoruz
-			var monthlyCheckouts = await _context.Checkouts
-				.Where(co => co.DateTime.HasValue &&
-							 co.DateTime.Value.Year == year &&
-							 co.DateTime.Value.Month == month &&
-							 co.CompanyId == companyId) // Şirket filtrelemesi
-				.ToListAsync();
+		//public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyReport(string companyId, int year, int month)
+		//{
+		//	// Şirkete ait PersonalCompanyCategory'leri ve DailySales'lerini getiriyoruz
+		//	var personalCompanyCategories = await _context.PersonalCompanyCategories
+		//		.Where(pcc => pcc.CompanyId == companyId)
+		//		.Include(pcc => pcc.DailySales) // DailySales ile ilişkiyi yüklüyoruz
+		//		.ToListAsync();
 
-			// Şirkete ait PersonalCompanyCategory'leri alıyoruz
-			var personalCompanyCategories = await _context.PersonalCompanyCategories
-				.Where(pcc => pcc.CompanyId == companyId)
-				.Include(pcc => pcc.DailySales) // Günlük satışları dahil ediyoruz
-				.ToListAsync();
+		//	// Eğer kategori bulunmazsa hata fırlatılıyor
+		//	if (personalCompanyCategories == null || personalCompanyCategories.Count == 0)
+		//	{
+		//		throw new KeyNotFoundException("Bu şirkete ait PersonalCompanyCategory bulunamadı.");
+		//	}
 
-			// DTO listesi oluşturuluyor
-			var personalCompanyCategoryDtos = personalCompanyCategories.Select(personalCompanyCategory =>
-			{
-				// İlgili Checkout'ları filtreliyoruz
-				var relatedCheckouts = monthlyCheckouts
-					.Where(co => co.PersonalCompanyCategoryId == personalCompanyCategory.Id)
-					.ToList();
+		//	// Kategorileri dönüştürüyoruz
+		//	return personalCompanyCategories.Select(personalCompanyCategory =>
+		//	{
+		//		// Belirtilen yıl ve aya ait günlük satış verilerini filtrele
+		//		var monthlyDailySales = personalCompanyCategory.DailySales
+		//			.Where(ds => ds.Year == year && ds.Month == month)
+		//			.ToList();
 
-				// Günlük satışları hesaplıyoruz
-				var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
-				{
-					var daySales = relatedCheckouts
-						.Where(co => co.DateTime.HasValue && co.DateTime.Value.Day == day);
+		//		// Ay içindeki tüm günler için satışları hesapla
+		//		var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
+		//		{
+		//			var daySales = monthlyDailySales.FirstOrDefault(ds => ds.Day == day);
+		//			return new DailySalesDto
+		//			{
+		//				Day = day,
+		//				SalesCount = daySales?.SalesCount ?? 0 // Eğer o gün için satış yoksa 0 döndür
+		//			};
+		//		}).ToList();
 
-					return new DailySalesDto
-					{
-						Day = day,
-						SalesCount = daySales.Count() // Günlük satış sayısı
-					};
-				}).ToList();
+		//		// DTO'ya dönüştür
+		//		return new PersonalCompanyCategoryDto
+		//		{
+		//			Id = personalCompanyCategory.Id,
+		//			PersonalCompanyCategoryName = personalCompanyCategory.PersonalCompanyCategoryName,
+		//			DailySales = dailySales,
+		//			PersonalCompanyCategoryGain = personalCompanyCategory.PersonalCompanyCategoryGain ?? 0,
+		//			PersonalCompanyCategoryExpense = personalCompanyCategory.PersonalCompanyCategoryExpense ?? 0
+		//		};
+		//	}).ToList();
+		//}
 
-				// Toplam gelir ve gider hesaplanıyor
-				var totalGain = relatedCheckouts.Sum(co => co.Gain ?? 0);
-				var totalExpense = relatedCheckouts.Sum(co => co.Expense ?? 0);
 
-				// DTO'yu oluşturuyoruz
-				return new PersonalCompanyCategoryDto
-				{
-					Id = personalCompanyCategory.Id,
-					PersonalCompanyCategoryName = personalCompanyCategory.PersonalCompanyCategoryName,
-					DailySales = dailySales,
-					PersonalCompanyCategoryGain = totalGain,
-					PersonalCompanyCategoryExpense = totalExpense
-				};
-			}).ToList();
+		//public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyIncomeAndExpenseAsync(string companyId, int year, int month)
+		//{
+		//	// Belirtilen yıl ve aya ait tüm Checkout'ları alıyoruz
+		//	var monthlyCheckouts = await _context.Checkouts
+		//		.Where(co => co.DateTime.HasValue &&
+		//					 co.DateTime.Value.Year == year &&
+		//					 co.DateTime.Value.Month == month &&
+		//					 co.CompanyId == companyId) // Şirket filtrelemesi
+		//		.ToListAsync();
 
-			return personalCompanyCategoryDtos;
-		}
+		//	// Şirkete ait PersonalCompanyCategory'leri alıyoruz
+		//	var personalCompanyCategories = await _context.PersonalCompanyCategories
+		//		.Where(pcc => pcc.CompanyId == companyId)
+		//		.Include(pcc => pcc.DailySales) // Günlük satışları dahil ediyoruz
+		//		.ToListAsync();
+
+		//	// DTO listesi oluşturuluyor
+		//	var personalCompanyCategoryDtos = personalCompanyCategories.Select(personalCompanyCategory =>
+		//	{
+		//		// İlgili Checkout'ları filtreliyoruz
+		//		var relatedCheckouts = monthlyCheckouts
+		//			.Where(co => co.PersonalCompanyCategoryId == personalCompanyCategory.Id)
+		//			.ToList();
+
+		//		// Günlük satışları hesaplıyoruz
+		//		var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
+		//		{
+		//			var daySales = relatedCheckouts
+		//				.Where(co => co.DateTime.HasValue && co.DateTime.Value.Day == day);
+
+		//			return new DailySalesDto
+		//			{
+		//				Day = day,
+		//				SalesCount = daySales.Count() // Günlük satış sayısı
+		//			};
+		//		}).ToList();
+
+		//		// Toplam gelir ve gider hesaplanıyor
+		//		var totalGain = relatedCheckouts.Sum(co => co.Gain ?? 0);
+		//		var totalExpense = relatedCheckouts.Sum(co => co.Expense ?? 0);
+
+		//		// DTO'yu oluşturuyoruz
+		//		return new PersonalCompanyCategoryDto
+		//		{
+		//			Id = personalCompanyCategory.Id,
+		//			PersonalCompanyCategoryName = personalCompanyCategory.PersonalCompanyCategoryName,
+		//			DailySales = dailySales,
+		//			PersonalCompanyCategoryGain = totalGain,
+		//			PersonalCompanyCategoryExpense = totalExpense
+		//		};
+		//	}).ToList();
+
+		//	return personalCompanyCategoryDtos;
+		//}
 
 	}
 }

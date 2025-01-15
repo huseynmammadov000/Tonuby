@@ -6,14 +6,13 @@
 		public string CustomerId { get; set; }
 		public string? CustomerCompanyName { get; set; }
 
-		public Product Product { get; set; }
-		public string ProductId { get; set; }
+		public Product? Product { get; set; }
+		public string? ProductId { get; set; }
 
-		public Company Company { get; set; }
-		public string CompanyId { get; set; }
+		public Company? Company { get; set; }
+		public string? CompanyId { get; set; }
 
-		public string PersonalCompanyCategoryId { get; set; } 
-		public PersonalCompanyCategory PersonalCompanyCategory { get; set; }
+		public string? PersonalCompanyCategoryId { get; set; } 
 
 		public decimal? Gain { get; set; } = 0; //Medaxil
 		public decimal? Expense { get; set; } = 0; //Mexaric

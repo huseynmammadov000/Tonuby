@@ -108,6 +108,16 @@ namespace TonubyExcellApp.Controllers
 
 			return Ok(categories);
 		}
+		[HttpGet("get-daily-sales-by-categories-by-date")]
+		public async Task<IActionResult> GetDailySalesByCategoriesByDate([FromQuery]string companyId, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate)
+		{
+			var result = await _service.GetDailySalesByCategoriesAsync(companyId, startDate, endDate);
+
+			
+
+			return Ok(result);
+		}
+
 
 		[HttpGet("monthly-report")]
 		public async Task<IActionResult> GetMonthlyReport([FromQuery] string companyId, [FromQuery] int year, [FromQuery] int month)
