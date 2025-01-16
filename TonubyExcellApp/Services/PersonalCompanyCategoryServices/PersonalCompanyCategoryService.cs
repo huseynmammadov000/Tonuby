@@ -171,6 +171,43 @@ namespace TonubyExcellApp.Services.PersonalCompanyCategoryServices
 
 
 
+		public async Task<IEnumerable<CategorySummary>> GetCategorySummaryAsync(string companyId, DateTime startDate, DateTime endDate)
+		{
+			// Belirtilen şirkete ait tüm kategoriler
+			var categories = await _context.PersonalCompanyCategories
+				.Where(c => c.CompanyId == companyId)
+				.ToListAsync();
+
+			var categorySummary = new List<CategorySummary>();
+
+			foreach (var category in categories)
+			{
+				// Seçilen tarih aralığında bu kategoriye ait günlük satışlar
+				var dailySales = await _context.DailySales
+					.Where(ds => ds.PersonalCompanyCategoryId == category.Id &&
+								 ds.Date >= startDate &&
+								 ds.Date <= endDate)
+					.ToListAsync();
+
+				// Kategori bazında toplam gelir, gider ve satış hesaplama
+				var totalSales = dailySales.Sum(ds => ds.SalesCount); // Toplam satışlar
+				var totalGain = dailySales.Sum(ds => ds.TotalGain);   // Toplam gelir
+				var totalExpense = dailySales.Sum(ds => ds.TotalExpense); // Toplam gider
+				var netProfit = totalGain - totalExpense; // Net kar
+
+				categorySummary.Add(new CategorySummary
+				{
+					CategoryId = category.Id,
+					CategoryName = category.PersonalCompanyCategoryName,
+					TotalSales = totalSales, // Toplam satışlar
+					TotalGain = totalGain,   // Toplam gelir
+					TotalExpense = totalExpense, // Toplam gider
+					NetProfit = netProfit    // Net kar
+				});
+			}
+
+			return categorySummary;
+		}
 
 
 

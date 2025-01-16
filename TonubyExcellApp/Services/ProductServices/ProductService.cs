@@ -39,6 +39,23 @@ namespace TonubyExcellApp.Services.ProductServices
 			return salesReport;
 		}
 
+		public async Task<List<ProductSalesDto>> GetProductsByDateAsync(string companyId, DateTime startDate, DateTime endDate)
+		{
+			// Şirkete ait ürünleri ve bu ürünlere ait belirli tarih aralığındaki satışları getirin
+			var salesReport = await _context.Checkouts
+		   .Where(c => c.DateTime >= startDate && c.DateTime <= endDate) // Tarih aralığını filtrele
+		   .Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId) // Şirketi filtrele
+		   .GroupBy(c => c.Product.Name) // Ürün adlarına göre grupla
+		   .Select(group => new ProductSalesDto
+		   {
+			   ProductName = group.Key, // Ürün adı
+			   SalesCount = group.Count() // Satış sayısı
+		   })
+		   .OrderByDescending(p => p.SalesCount) // Satış sayısına göre sırala
+		   .ToListAsync();
+
+			return salesReport;
+		}
 
 		public async Task<ProductDto> CreateProductAsync(ProductDto productDto)
 		{

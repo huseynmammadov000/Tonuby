@@ -59,7 +59,15 @@ namespace TonubyExcellApp.Controllers
 			return Ok(result);
 		}
 
-	
+		[HttpGet("get-money-transfers-by-date")]
+		public async Task<IActionResult> GetMoneyTransfersByDaTE([FromQuery] string companyId, [FromQuery] DateTime startDate, [FromQuery] DateTime endDate, [FromQuery] PaginationRequest paginationRequest)
+		{
+			var result = await _companyService.GetMoneyTransferDataByDateRangeAsync(companyId, startDate, endDate, paginationRequest);
+
+			return Ok(result);
+		}
+
+
 
 		// Get all companies
 		[HttpGet("get-all-companies")]

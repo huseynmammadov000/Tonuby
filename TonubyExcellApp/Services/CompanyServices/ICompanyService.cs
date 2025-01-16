@@ -24,7 +24,7 @@ namespace TonubyExcellApp.Services.CompanyServices
 		Task<PaginatedListDto<MoneyTransferDataDto>> GetMoneyTransferDatas(string companyId, PaginationRequest paginationRequest);
 
 		//Task<List<CategoryCompanyDto>> GetCompanyCategoriesAsync(string companyId);
-
+		Task<PaginatedListDto<MoneyTransferDataDto>> GetMoneyTransferDataByDateRangeAsync(string companyId, DateTime startDate, DateTime endDate, PaginationRequest paginationRequest);
 		Task<PaginatedListDto<CompanyDto>> GetAllCompaniesPaginationAsync(PaginationRequest paginationRequest);
 		Task<List<CategoryCompanyDto>> GetCompanyCategoryMonthlyReport(string companyId, int year, int month);
 		Task<List<PersonalCompanyCategoryDto>> GetAllPersonalCompanyCategoriesByCompany(string companyId);

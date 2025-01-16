@@ -1,5 +1,6 @@
 ﻿using TonubyExcellApp.Models.DTOs.Pagination;
 using TonubyExcellApp.Models.DTOs.Product;
+using TonubyExcellApp.Models.Entities;
 
 namespace TonubyExcellApp.Services.ProductServices
 {
@@ -13,5 +14,6 @@ namespace TonubyExcellApp.Services.ProductServices
 		Task<ProductDto> UpdateProductAsync(string id, ProductDto productDto);
 		Task<bool> DeleteProductAsync(string id);
 		Task<List<ProductDto>> GetProductsByCategoryNameAsync(string categoryName);
+		Task<List<ProductSalesDto>> GetProductsByDateAsync(string companyId, DateTime startDate, DateTime endDate);
 	}
 }

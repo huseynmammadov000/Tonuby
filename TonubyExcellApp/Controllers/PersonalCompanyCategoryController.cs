@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Models.DTOs.Pagination;
 using TonubyExcellApp.Models.DTOs.PersonalCompanyCategory;
 using TonubyExcellApp.Services.PersonalCompanyCategoryServices;
@@ -160,5 +161,14 @@ namespace TonubyExcellApp.Controllers
 				return StatusCode(500, new { Message = "An unexpected error occurred.", Details = ex.Message });
 			}
 		}
+
+		[HttpGet("get-category-summary")]
+		public async Task<IActionResult> GetCategorySummary(string companyId, DateTime startDate, DateTime endDate)
+		{
+			var summary = await _service.GetCategorySummaryAsync(companyId, startDate, endDate);
+
+			return Ok(summary);
+		}
+
 	}
 }

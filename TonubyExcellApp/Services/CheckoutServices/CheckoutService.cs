@@ -328,26 +328,31 @@ public class CheckoutService : ICheckoutService
 		await _context.SaveChangesAsync();
 
 		// DailySales kontrolü
-		var saleDate = checkoutRequestDto.DateTime.Value.Date; // Tarih sadece gün bazlı
+		// Gelen checkout verisindeki tarih
+		var saleDateTime = checkoutRequestDto.DateTime.Value;
+
+		// DailySales tablosunda aynı tarih ve saate ait kayıt var mı?
 		var dailySale = personalCompanyCategory.DailySales
-			.FirstOrDefault(ds => ds.Date == saleDate);
+			.FirstOrDefault(ds => ds.Date == saleDateTime);
 
 		if (dailySale != null)
 		{
-			// Günlük satış verisi varsa, satış sayısı artırılır
+			// Aynı tarih ve saate ait veri varsa, veriler güncellenir
 			dailySale.SalesCount += 1;
-			dailySale.TotalGain += (double)checkoutRequestDto.Gain ;
+			dailySale.TotalGain += (double)checkoutRequestDto.Gain;
 			dailySale.TotalExpense += (double)checkoutRequestDto.Expense;
+
+			_context.DailySales.Update(dailySale);
 		}
 		else
 		{
-			// Günlük satış verisi yoksa, yeni bir DailySales kaydı oluşturulur
+			// Aynı tarih ve saate ait veri yoksa, yeni bir DailySales kaydı oluşturulur
 			dailySale = new DailySales
 			{
 				Id = Guid.NewGuid().ToString(),
-				Date = saleDate,
+				Date = saleDateTime, // Tam tarih ve saat
 				SalesCount = 1,
-				TotalGain = (double)checkoutRequestDto.Gain ,
+				TotalGain = (double)checkoutRequestDto.Gain,
 				TotalExpense = (double)checkoutRequestDto.Expense,
 				PersonalCompanyCategoryId = personalCompanyCategory.Id // ForeignKey atanıyor
 			};
@@ -357,6 +362,7 @@ public class CheckoutService : ICheckoutService
 
 		// Değişiklikler kaydedilir
 		await _context.SaveChangesAsync();
+
 
 		return personalCompanyCategory;
 	}

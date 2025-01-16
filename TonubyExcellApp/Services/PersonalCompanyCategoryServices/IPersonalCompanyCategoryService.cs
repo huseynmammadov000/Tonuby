@@ -16,6 +16,7 @@ namespace TonubyExcellApp.Services.PersonalCompanyCategoryServices
 		Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyReport(string companyId, int year, int month);
 		Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyIncomeAndExpenseAsync(string companyId, int year, int month);
 		Task<List<PersonalCompanyCategoryDto>> GetDailySalesByCategoriesAsync(string companyId, DateTime startDate, DateTime endDate);
+		Task<IEnumerable<CategorySummary>> GetCategorySummaryAsync(string companyId, DateTime startDate, DateTime endDate);
 		//Task<List<ProductDto>> GetProductsByPersonalCompanyCategoryAsync(string categoryCompanyId);
 		//Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryReport(int year, int month);
 		//Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyIncomeAndExpense(int year, int month);

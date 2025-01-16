@@ -348,6 +348,26 @@ namespace TonubyExcellApp.Services.CompanyServices
 			return new PaginatedListDto<MoneyTransferDataDto>(moneyTransferDtos, paginationMeta);
 		}
 
+		public async Task<PaginatedListDto<MoneyTransferDataDto>> GetMoneyTransferDataByDateRangeAsync(string companyId, DateTime startDate, DateTime endDate, PaginationRequest paginationRequest)
+		{
+			// Tarih aralığına göre filtreleme yapılıyor
+			var query = _context.MoneyTransferDatas
+				.Where(m => (m.ReceiverCompanyId == companyId || m.SenderCompanyId == companyId) && m.DateTime >= startDate && m.DateTime <= endDate);
+
+			var totalCount = await query.CountAsync();
+
+			var moneyTransfers = await query
+				.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
+				.Take(paginationRequest.PageSize)
+				.ToListAsync();
+
+			var moneyTransferDtos = _mapper.Map<List<MoneyTransferDataDto>>(moneyTransfers);
+
+			var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalCount);
+
+			return new PaginatedListDto<MoneyTransferDataDto>(moneyTransferDtos, paginationMeta);
+		}
+
 		public async Task<List<PersonalCompanyCategoryDto>> GetAllPersonalCompanyCategoriesByCompany(string companyId)
 		{
 			var categories = await _context.PersonalCompanyCategories
