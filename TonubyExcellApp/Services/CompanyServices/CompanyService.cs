@@ -304,7 +304,7 @@ namespace TonubyExcellApp.Services.CompanyServices
 			company2.TotalIncome += moneyTransferDto.Amount;
 
 			company1.TotalBalance -= moneyTransferDto.Amount;
-			company1.TotalExpense -= moneyTransferDto.Amount;
+			company1.TotalExpense += moneyTransferDto.Amount;
 
 
 			var moneyTransferData = new MoneyTransferData

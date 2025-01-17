@@ -159,6 +159,14 @@ namespace TonubyExcellApp.Services.CustomerServices
 				// Checkout kayıtlarını siliyoruz
 				_context.Checkouts.RemoveRange(checkouts);
 
+				// İlgili müşteri ile ilişkili tüm meetings kayıtlarını alıyoruz
+				var meetings = await _context.Meetings
+					.Where(m => m.CustomerId == id)
+					.ToListAsync();
+
+				// Meetings kayıtlarını siliyoruz
+				_context.Meetings.RemoveRange(meetings);
+
 				// Müşteriyi bul ve sil
 				var customer = await _context.Customers.FindAsync(id);
 				if (customer != null)
@@ -178,6 +186,7 @@ namespace TonubyExcellApp.Services.CustomerServices
 				throw;
 			}
 		}
+
 
 		public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null)
 		{
