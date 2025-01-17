@@ -9,7 +9,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	//[Authorize]
+	[Authorize]
 	public class ProductController : ControllerBase
 	{
 		private readonly IProductService _productService;
@@ -28,13 +28,11 @@ namespace TonubyExcellApp.Controllers
 		[HttpGet("get-products-sales-report")]
 		public async Task<IActionResult> GetProductSalesReport([FromQuery] int year, [FromQuery] int month, [FromQuery] int topN = 10)
 		{
-			// Gelen parametrelerin kontrolü
 			if (year <= 0 || month <= 0 || month > 12)
 			{
 				return BadRequest("Geçerli bir yıl ve ay belirtmelisiniz.");
 			}
 
-			// Servis çağrısı
 			var report = await _productService.GetProductSalesReportAsync(year, month, topN);
 
 			return Ok(report);

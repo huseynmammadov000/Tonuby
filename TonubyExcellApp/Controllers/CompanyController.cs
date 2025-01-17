@@ -12,7 +12,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	//[Authorize]
+	[Authorize]
 	public class CompanyController : ControllerBase
 	{
 		private readonly ICompanyService _companyService;
@@ -124,21 +124,7 @@ namespace TonubyExcellApp.Controllers
 			return NoContent();
 		}
 
-		// Get customers of a company
-		//[HttpGet("{id}/customers")]
-		//public async Task<IActionResult> GetCompanyCustomers(string id)
-		//{
-		//	//var result = await _companyService.GetCompanyCustomersAsync(id);
-		//	//return Ok(result);
-		//}
 
-		//// Get categories of a company
-		//[HttpGet("{id}/categories")]
-		//public async Task<IActionResult> GetCompanyCategories(string id)
-		//{
-		//	//var result = await _companyService.GetCompanyCategoriesAsync(id);
-		//	//return Ok(result);
-		//}
 
 		// Get all companies with pagination
 		[HttpGet("get-all-paginated-companies")]
@@ -154,25 +140,6 @@ namespace TonubyExcellApp.Controllers
 			var result = await _companyService.GetAllPersonalCompanyCategoriesByCompany(companyId);
 			return Ok(result);
 		}
-
-		[HttpGet("{companyId}/categories-monthly-report")]
-		public async Task<IActionResult> GetCompanyCategoryMonthlyReport(string companyId, int year, int month)
-		{
-			try
-			{
-				var report = await _companyService.GetCompanyCategoryMonthlyReport(companyId, year, month);
-				return Ok(report);
-			}
-			catch (KeyNotFoundException ex)
-			{
-				return NotFound(new { message = ex.Message });
-			}
-			catch (Exception ex)
-			{
-				return StatusCode(500, new { message = "An error occurred while retrieving the report.", error = ex.Message });
-			}
-		}
-
 
 	}
 }

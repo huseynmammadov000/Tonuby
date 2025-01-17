@@ -41,17 +41,16 @@ namespace TonubyExcellApp.Services.ProductServices
 
 		public async Task<List<ProductSalesDto>> GetProductsByDateAsync(string companyId, DateTime startDate, DateTime endDate)
 		{
-			// Şirkete ait ürünleri ve bu ürünlere ait belirli tarih aralığındaki satışları getirin
 			var salesReport = await _context.Checkouts
-		   .Where(c => c.DateTime >= startDate && c.DateTime <= endDate) // Tarih aralığını filtrele
-		   .Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId) // Şirketi filtrele
-		   .GroupBy(c => c.Product.Name) // Ürün adlarına göre grupla
+		   .Where(c => c.DateTime >= startDate && c.DateTime <= endDate) 
+		   .Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId) 
+		   .GroupBy(c => c.Product.Name) 
 		   .Select(group => new ProductSalesDto
 		   {
-			   ProductName = group.Key, // Ürün adı
-			   SalesCount = group.Count() // Satış sayısı
+			   ProductName = group.Key, 
+			   SalesCount = group.Count() 
 		   })
-		   .OrderByDescending(p => p.SalesCount) // Satış sayısına göre sırala
+		   .OrderByDescending(p => p.SalesCount)
 		   .ToListAsync();
 
 			return salesReport;
@@ -59,17 +58,14 @@ namespace TonubyExcellApp.Services.ProductServices
 
 		public async Task<ProductDto> CreateProductAsync(ProductDto productDto)
 		{
-			// Kategori adı kontrolü
 			if (string.IsNullOrWhiteSpace(productDto.PersonalCompanyCategoryName))
 			{
 				throw new ArgumentException("Kategori adı boş olamaz.");
 			}
 
-			// Kategori ismine göre mevcut bir kategori kontrolü
 			var category = await _context.PersonalCompanyCategories.FirstOrDefaultAsync(c =>
 				c.PersonalCompanyCategoryName == productDto.PersonalCompanyCategoryName);
 
-			// Eğer kategori yoksa, yeni kategori oluştur
 			if (category == null)
 			{
 				category = new PersonalCompanyCategory
@@ -81,18 +77,14 @@ namespace TonubyExcellApp.Services.ProductServices
 				await _context.SaveChangesAsync();
 			}
 
-			// Ürünü DTO'dan Entity'ye mapleme
 			var product = _mapper.Map<Product>(productDto);
 			product.Id = Guid.NewGuid().ToString();
 
-			// Kategori ID'yi ürün ile ilişkilendir
 			product.PersonalCompanyCategoryId = category.Id;
 
-			// Ürünü ekle
 			await _context.Products.AddAsync(product);
 			await _context.SaveChangesAsync();
 
-			// Sonuç DTO'su döndür
 			var result = _mapper.Map<ProductDto>(product);
 			result.PersonalCompanyCategoryName = category.PersonalCompanyCategoryName;
 			result.PersonalCompanyCategoryId = category.Id;
@@ -144,7 +136,6 @@ namespace TonubyExcellApp.Services.ProductServices
 
 		public async Task<ProductDto> UpdateProductAsync(string id, ProductDto productDto)
 		{
-			// Mevcut ürünü veritabanından al
 			var product = await _context.Products
 				.FirstOrDefaultAsync(p => p.Id == id);
 
@@ -153,13 +144,11 @@ namespace TonubyExcellApp.Services.ProductServices
 				throw new ArgumentException($"Product with ID {id} not found.");
 			}
 
-			// Kategori kontrolü
 			var category = await _context.PersonalCompanyCategories
 				.FirstOrDefaultAsync(c => c.PersonalCompanyCategoryName == productDto.PersonalCompanyCategoryName);
 
 			if (category == null)
 			{
-				// Kategori bulunamazsa yeni kategori oluştur
 				category = new PersonalCompanyCategory
 				{
 					Id = Guid.NewGuid().ToString(),
@@ -167,18 +156,16 @@ namespace TonubyExcellApp.Services.ProductServices
 				};
 
 				await _context.PersonalCompanyCategories.AddAsync(category);
-				await _context.SaveChangesAsync(); // Kategori ekleniyor
+				await _context.SaveChangesAsync(); 
 			}
 
-			// Ürün güncellemesi
 			product.Name = productDto.Name;
-			product.PersonalCompanyCategoryId = category.Id; // Ürünle ilişki kuruluyor
+			product.PersonalCompanyCategoryId = category.Id; 
 
-			_context.Products.Update(product); // Ürünü güncelle
+			_context.Products.Update(product); 
 
-			await _context.SaveChangesAsync(); // Veritabanına değişiklikleri kaydet
+			await _context.SaveChangesAsync(); 
 
-			// Güncellenmiş ürün bilgilerini DTO'ya mapleyip döndür
 			var updatedProductDto = _mapper.Map<ProductDto>(product);
 			updatedProductDto.PersonalCompanyCategoryName = category.PersonalCompanyCategoryName;
 
@@ -187,7 +174,6 @@ namespace TonubyExcellApp.Services.ProductServices
 
 		public async Task<List<ProductDto>> GetProductsByCategoryNameAsync(string categoryName)
 		{
-			// Yeni metodun implementasyonu
 			var products = await _context.Products
 				.Include(p => p.PersonalCompanyCategory)
 				.Where(p => p.PersonalCompanyCategory.PersonalCompanyCategoryName == categoryName)
@@ -200,7 +186,6 @@ namespace TonubyExcellApp.Services.ProductServices
 			using var transaction = await _context.Database.BeginTransactionAsync();
 			try
 			{
-				// İlişkili Checkouts kayıtlarını al
 				var checkouts = await _context.Checkouts
 					.Include(c=> c.Company)
 					.Where(c => c.ProductId == id)
@@ -210,25 +195,23 @@ namespace TonubyExcellApp.Services.ProductServices
 				{
 					if (checkout.Company != null)
 					{
-						// Şirketin TotalGain ve TotalExpense değerlerini güncelliyoruz
+						
 						checkout.Company.TotalIncome -= (double)checkout.Gain;
 						checkout.Company.TotalExpense -= (double)checkout.Expense;
 						checkout.Company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
 
-						// Şirket güncelleme
 						_context.Companies.Update(checkout.Company);
 					}
 				}
 				_context.Checkouts.RemoveRange(checkouts);
 
-				// Ürünü sil
 				var product = await _context.Products.FindAsync(id);
 				if (product != null)
 				{
 					_context.Products.Remove(product);
 				}
 
-				// Değişiklikleri kaydet ve transaction'ı commit et
+				
 				await _context.SaveChangesAsync();
 				await transaction.CommitAsync();
 

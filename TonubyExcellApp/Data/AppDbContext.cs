@@ -11,16 +11,11 @@ namespace TonubyExcellApp.Data
 
 		public DbSet<User> Users { get; set; }
 		public DbSet<Checkout> Checkouts { get; set; }
-		public DbSet<Category> Categories { get; set; }
 		public DbSet<Customer> Customers { get; set; }
 		public DbSet<Product> Products { get; set; }
 		public DbSet<Referance> Referances { get; set; }
-		public DbSet<CategoryMonthlySales> CategoryMonthlySales { get; set; }
-		public DbSet<CategoryCompanyMonthSales> CategoryCompanyMonthSales { get; set; }
 		public DbSet<Company> Companies { get; set; }
-		public DbSet<CategoryCompany> CategoryCompanies { get; set; }
 		public DbSet<DailySales> DailySales { get; set; }
-		public DbSet<Debt> Debts { get; set; }
 		public DbSet<Meeting> Meetings { get; set; }
 		public DbSet<Notification> Notifications { get; set; }
 		public DbSet<Subscription> Subscriptions { get; set; }
@@ -37,12 +32,7 @@ namespace TonubyExcellApp.Data
 				.HasForeignKey(pcc => pcc.CompanyId)
 				.OnDelete(DeleteBehavior.Cascade); 
 
-			// CategoryMonthlySales -> Category: One-to-Many
-			modelBuilder.Entity<CategoryMonthlySales>()
-				.HasOne(cms => cms.Category)
-				.WithMany(c => c.MonthlySales)
-				.HasForeignKey(cms => cms.CategoryId)
-				.OnDelete(DeleteBehavior.Restrict);
+			
 
 			// User -> Debts: One-to-Many
 			modelBuilder.Entity<User>()

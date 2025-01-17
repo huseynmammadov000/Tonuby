@@ -6,215 +6,207 @@ using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Pagination;
 using TonubyExcellApp.Models.Entities;
 
-namespace TonubyExcellApp.Services.CustomerServices
+namespace TonubyExcellApp.Services.CustomerServices;
+
+public class CustomerService : ICustomerService
 {
-	public class CustomerService : ICustomerService
+	private readonly IMapper _mapper;
+	private readonly AppDbContext _context;
+
+	public CustomerService(IMapper mapper, AppDbContext context)
 	{
-		private readonly IMapper _mapper;
-		private readonly AppDbContext _context;
+		_mapper = mapper;
+		_context = context;
+	}
 
-		public CustomerService(IMapper mapper, AppDbContext context)
+	public async Task<List<ReferanceDto>> GetAllReferanceAsync()
+	{
+		var referances  = await _context.Referances.ToListAsync();
+		return _mapper.Map<List<ReferanceDto>>(referances);
+	}
+
+	public async Task<List<SearchResponse>> Search(string? searchTerm)
+	{
+		var query = _context.Customers.AsQueryable();
+
+		if (!string.IsNullOrWhiteSpace((searchTerm)))
 		{
-			_mapper = mapper;
-			_context = context;
+			query = query.Where(c => c.FullName.Contains(searchTerm));
 		}
 
-		public async Task<List<ReferanceDto>> GetAllReferanceAsync()
-		{
-			var referances  = await _context.Referances.ToListAsync();
-			return _mapper.Map<List<ReferanceDto>>(referances);
-		}
+		var customers = await query
+			.OrderBy(c => c.FullName)
+			.Take(5)
+			.ToListAsync();
 
-		public async Task<List<SearchResponse>> Search(string? searchTerm)
+		var customerDtos = customers.Select(u => new SearchResponse
 		{
-			var query = _context.Customers.AsQueryable();
+			Value = u.Id,
+			Label = u.FullName
+		}).ToList();
 
-			if (!string.IsNullOrWhiteSpace((searchTerm)))
+		return customerDtos;
+	}
+	public async Task<CustomerDto> CreateCustomerAsync(CustomerDto customerDto)
+	{
+		var customer = _mapper.Map<Customer>(customerDto);
+		customer.Id = Guid.NewGuid().ToString();
+
+		var referance = await GetOrAddReferance(customerDto.ReferanceName);
+
+		customer.ReferanceId = referance.Id;
+
+		await _context.Customers.AddAsync(customer);
+		await _context.SaveChangesAsync();
+
+		return _mapper.Map<CustomerDto>(customer);
+	}
+
+	private async Task<Referance> GetOrAddReferance(string referanceName)
+	{
+		var referance = await _context.Referances
+			.FirstOrDefaultAsync(r => r.ReferanceName == referanceName);
+
+		if (referance == null)
+		{
+			referance = new Referance
 			{
-				query = query.Where(c => c.FullName.Contains(searchTerm));
-			}
+				Id = Guid.NewGuid().ToString(),
+				ReferanceName = referanceName
+			};
 
-			var customers = await query
-				.OrderBy(c => c.FullName)
-				.Take(5)
+			await _context.Referances.AddAsync(referance);
+			await _context.SaveChangesAsync();
+		}
+		return referance;
+	}
+
+	public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersPaginationAsync(PaginationRequest paginationRequest)
+	{
+		var query = _context.Customers.Include(c => c.Referance).AsQueryable();
+		var totalItems = await query.CountAsync();
+
+		var customers = await query
+		.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
+		.Take(paginationRequest.PageSize)
+		.ToListAsync();
+
+		
+
+		var customerDtos =  _mapper.Map<List<CustomerDto>>(customers);
+
+
+		var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
+
+		return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
+	}
+
+	public async Task<List<CustomerDto>> GetAllCustomersAsync()
+	{
+		var customers = await _context.Customers.ToListAsync();
+
+		return _mapper.Map<List<CustomerDto>>(customers);
+	}
+	public async Task<CustomerDto> GetCustomerByIdAsync(string id)
+	{
+		var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
+		if (customer == null) return null;
+
+		return _mapper.Map<CustomerDto>(customer);
+	}
+
+	public async Task<CustomerDto> UpdateCustomerAsync(string id, CustomerDto customerDto)
+	{
+		var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
+		if (customer == null) throw new ArgumentException($"Customer with ID {id} not found.");
+
+		_mapper.Map(customerDto, customer);
+		customer.Id = id;
+		var referance = await GetOrAddReferance(customerDto.ReferanceName);
+
+		customer.ReferanceId = referance.Id;
+		_context.Customers.Update(customer);
+		await _context.SaveChangesAsync();
+
+		return _mapper.Map<CustomerDto>(customer);
+	}
+
+	public async Task<bool> DeleteCustomerAsync(string id)
+	{
+		using var transaction = await _context.Database.BeginTransactionAsync();
+		try
+		{
+			
+			var checkouts = await _context.Checkouts
+				.Include(c => c.Company) 
+				.Where(c => c.CustomerId == id)
 				.ToListAsync();
 
-			var customerDtos = customers.Select(u => new SearchResponse
+			foreach (var checkout in checkouts)
 			{
-				Value = u.Id,
-				Label = u.FullName
-			}).ToList();
-
-			return customerDtos;
-		}
-		public async Task<CustomerDto> CreateCustomerAsync(CustomerDto customerDto)
-		{
-			var customer = _mapper.Map<Customer>(customerDto);
-			customer.Id = Guid.NewGuid().ToString();
-
-			var referance = await GetOrAddReferance(customerDto.ReferanceName);
-
-			customer.ReferanceId = referance.Id;
-
-			await _context.Customers.AddAsync(customer);
-			await _context.SaveChangesAsync();
-
-			return _mapper.Map<CustomerDto>(customer);
-		}
-
-		private async Task<Referance> GetOrAddReferance(string referanceName)
-		{
-			var referance = await _context.Referances
-				.FirstOrDefaultAsync(r => r.ReferanceName == referanceName);
-
-			if (referance == null)
-			{
-				referance = new Referance
+				if (checkout.Company != null)
 				{
-					Id = Guid.NewGuid().ToString(),
-					ReferanceName = referanceName
-				};
+					checkout.Company.TotalIncome -= (double)checkout.Gain;
+					checkout.Company.TotalExpense -= (double)checkout.Expense;
+					checkout.Company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
 
-				await _context.Referances.AddAsync(referance);
-				await _context.SaveChangesAsync();
+					_context.Companies.Update(checkout.Company);
+				}
 			}
-			return referance;
+
+			_context.Checkouts.RemoveRange(checkouts);
+
+			var meetings = await _context.Meetings
+				.Where(m => m.CustomerId == id)
+				.ToListAsync();
+
+			_context.Meetings.RemoveRange(meetings);
+
+			var customer = await _context.Customers.FindAsync(id);
+			if (customer != null)
+			{
+				_context.Customers.Remove(customer);
+			}
+
+			await _context.SaveChangesAsync();
+			await transaction.CommitAsync();
+
+			return true;
+		}
+		catch
+		{
+			await transaction.RollbackAsync();
+			throw;
+		}
+	}
+
+
+	public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null)
+	{
+		var query = _context.Customers
+			.Include(c => c.Referance)
+			.AsQueryable();
+
+		if (!string.IsNullOrEmpty(referanceName) && referanceName != "all")
+		{
+			query = query.Where(c => c.Referance != null && c.Referance.ReferanceName == referanceName);
 		}
 
-		public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersPaginationAsync(PaginationRequest paginationRequest)
-		{
-			var query = _context.Customers.Include(c => c.Referance).AsQueryable();
-			var totalItems = await query.CountAsync();
 
-			var customers = await query
+		var totalItems = await query.CountAsync();
+
+		var customers = await query
 			.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
 			.Take(paginationRequest.PageSize)
 			.ToListAsync();
 
-			
+		var customerDtos = _mapper.Map<List<CustomerDto>>(customers);
 
-			var customerDtos =  _mapper.Map<List<CustomerDto>>(customers);
+		var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
 
-
-			var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
-
-			return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
-		}
-
-		public async Task<List<CustomerDto>> GetAllCustomersAsync()
-		{
-			var customers = await _context.Customers.ToListAsync();
-
-			return _mapper.Map<List<CustomerDto>>(customers);
-		}
-		public async Task<CustomerDto> GetCustomerByIdAsync(string id)
-		{
-			var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
-			if (customer == null) return null;
-
-			return _mapper.Map<CustomerDto>(customer);
-		}
-
-		public async Task<CustomerDto> UpdateCustomerAsync(string id, CustomerDto customerDto)
-		{
-			var customer = await _context.Customers.FirstOrDefaultAsync(c => c.Id == id);
-			if (customer == null) throw new ArgumentException($"Customer with ID {id} not found.");
-
-			_mapper.Map(customerDto, customer);
-			customer.Id = id;
-			var referance = await GetOrAddReferance(customerDto.ReferanceName);
-
-			customer.ReferanceId = referance.Id;
-			_context.Customers.Update(customer);
-			await _context.SaveChangesAsync();
-
-			return _mapper.Map<CustomerDto>(customer);
-		}
-
-		public async Task<bool> DeleteCustomerAsync(string id)
-		{
-			using var transaction = await _context.Database.BeginTransactionAsync();
-			try
-			{
-				// İlgili müşteri ile ilişkili tüm checkouts kayıtlarını alıyoruz
-				var checkouts = await _context.Checkouts
-					.Include(c => c.Company) // Şirket ilişkisini dahil ediyoruz
-					.Where(c => c.CustomerId == id)
-					.ToListAsync();
-
-				foreach (var checkout in checkouts)
-				{
-					if (checkout.Company != null)
-					{
-						// Şirketin TotalGain ve TotalExpense değerlerini güncelliyoruz
-						checkout.Company.TotalIncome -= (double)checkout.Gain;
-						checkout.Company.TotalExpense -= (double)checkout.Expense;
-						checkout.Company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
-
-						// Şirket güncelleme
-						_context.Companies.Update(checkout.Company);
-					}
-				}
-
-				// Checkout kayıtlarını siliyoruz
-				_context.Checkouts.RemoveRange(checkouts);
-
-				// İlgili müşteri ile ilişkili tüm meetings kayıtlarını alıyoruz
-				var meetings = await _context.Meetings
-					.Where(m => m.CustomerId == id)
-					.ToListAsync();
-
-				// Meetings kayıtlarını siliyoruz
-				_context.Meetings.RemoveRange(meetings);
-
-				// Müşteriyi bul ve sil
-				var customer = await _context.Customers.FindAsync(id);
-				if (customer != null)
-				{
-					_context.Customers.Remove(customer);
-				}
-
-				// Değişiklikleri kaydet
-				await _context.SaveChangesAsync();
-				await transaction.CommitAsync();
-
-				return true;
-			}
-			catch
-			{
-				await transaction.RollbackAsync();
-				throw;
-			}
-		}
-
-
-		public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null)
-		{
-			var query = _context.Customers
-				.Include(c => c.Referance)
-				.AsQueryable();
-
-			if (!string.IsNullOrEmpty(referanceName) && referanceName != "all")
-			{
-				query = query.Where(c => c.Referance != null && c.Referance.ReferanceName == referanceName);
-			}
-
-
-			var totalItems = await query.CountAsync();
-
-			var customers = await query
-				.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
-				.Take(paginationRequest.PageSize)
-				.ToListAsync();
-
-			var customerDtos = _mapper.Map<List<CustomerDto>>(customers);
-
-			var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
-
-			return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
-		}
-
-
-
+		return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
 	}
+
+
+
 }

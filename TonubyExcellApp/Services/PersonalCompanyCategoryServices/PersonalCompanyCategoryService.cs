@@ -2,439 +2,292 @@
 using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Data;
 using TonubyExcellApp.Models.DTOs.Category;
-using TonubyExcellApp.Models.DTOs.CategoryCompany;
 using TonubyExcellApp.Models.DTOs.Company;
 using TonubyExcellApp.Models.DTOs.Pagination;
 using TonubyExcellApp.Models.DTOs.PersonalCompanyCategory;
 using TonubyExcellApp.Models.DTOs.Product;
 using TonubyExcellApp.Models.Entities;
 
-namespace TonubyExcellApp.Services.PersonalCompanyCategoryServices
-{
-	public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
-	{
-		private readonly IMapper _mapper;
-		private readonly AppDbContext _context;
+namespace TonubyExcellApp.Services.PersonalCompanyCategoryServices;
 
-		public PersonalCompanyCategoryService(IMapper mapper, AppDbContext context)
+public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
+{
+	private readonly IMapper _mapper;
+	private readonly AppDbContext _context;
+
+	public PersonalCompanyCategoryService(IMapper mapper, AppDbContext context)
+	{
+		_mapper = mapper;
+		_context = context;
+	}
+
+	public async Task<List<PersonalCompanyCategoryDto>> GetDailySalesByCategoriesAsync(string companyId, DateTime startDate, DateTime endDate)
+	{
+		var categories = await _context.PersonalCompanyCategories
+			.Include(pcc => pcc.DailySales)
+			.Where(pcc => pcc.CompanyId == companyId)
+			.ToListAsync();
+
+		foreach (var category in categories)
 		{
-			_mapper = mapper;
-			_context = context;
+			category.DailySales = category.DailySales
+				.Where(ds => ds.Date >= startDate && ds.Date <= endDate)
+				.ToList();
 		}
 
-		public async Task<List<PersonalCompanyCategoryDto>> GetDailySalesByCategoriesAsync(string companyId, DateTime startDate, DateTime endDate)
+		var categoryDtos = _mapper.Map<List<PersonalCompanyCategoryDto>>(categories);
+
+		return categoryDtos;
+	}
+
+
+	public async Task<PersonalCompanyCategoryDto> CreatePersonalCompanyCategoryAsync(PersonalCompanyCategoryDto personalCompanyCategoryDto)
+	{
+
+		var isCategoryExists = await _context.PersonalCompanyCategories
+			.AnyAsync(pcc =>
+				pcc.PersonalCompanyCategoryName == personalCompanyCategoryDto.PersonalCompanyCategoryName);
+
+		if (isCategoryExists)
 		{
-			// Şirket ID'sine ve tarih aralığına göre kategorileri alıyoruz
-			var categories = await _context.PersonalCompanyCategories
-				.Include(pcc => pcc.DailySales) // DailySales ile birlikte getir
-				.Where(pcc => pcc.CompanyId == companyId)
+			throw new InvalidOperationException($"Category Name '{personalCompanyCategoryDto.PersonalCompanyCategoryName}' already exists.");
+		}
+
+		var company = await _context.Companies.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName);
+		if (company == null)
+		{
+			throw new InvalidOperationException($" '{personalCompanyCategoryDto.CompanyName}' not found.");
+		}
+
+		var personalCompanyCategory = _mapper.Map<PersonalCompanyCategory>(personalCompanyCategoryDto);
+		personalCompanyCategory.Id = Guid.NewGuid().ToString();
+		personalCompanyCategory.CompanyId = company.Id;
+
+		await _context.PersonalCompanyCategories.AddAsync(personalCompanyCategory);
+		await _context.SaveChangesAsync();
+
+		return _mapper.Map<PersonalCompanyCategoryDto>(personalCompanyCategory);
+	}
+
+
+
+
+	public async Task<bool> DeletePersonalCompanyCategoryAsync(string id)
+	{
+		using var transaction = await _context.Database.BeginTransactionAsync();
+		try
+		{
+			var products = await _context.Products
+				.Where(p => p.PersonalCompanyCategoryId == id)
 				.ToListAsync();
 
-			// Her kategori için DailySales'leri tarih aralığına göre filtreliyoruz
-			foreach (var category in categories)
+			foreach (var product in products)
 			{
-				category.DailySales = category.DailySales
-					.Where(ds => ds.Date >= startDate && ds.Date <= endDate)
-					.ToList();
-			}
-
-			// Kategorileri DTO'ya dönüştürüyoruz
-			var categoryDtos = _mapper.Map<List<PersonalCompanyCategoryDto>>(categories);
-
-			return categoryDtos;
-		}
-
-
-		public async Task<PersonalCompanyCategoryDto> CreatePersonalCompanyCategoryAsync(PersonalCompanyCategoryDto personalCompanyCategoryDto)
-		{
-			// Kategori ismine göre var olan bir kategori kontrol ediliyor
-			var isCategoryExists = await _context.PersonalCompanyCategories
-				.AnyAsync(pcc =>
-					pcc.PersonalCompanyCategoryName == personalCompanyCategoryDto.PersonalCompanyCategoryName);
-
-			if (isCategoryExists)
-			{
-				throw new InvalidOperationException($"Kategori adı '{personalCompanyCategoryDto.PersonalCompanyCategoryName}' zaten mevcut.");
-			}
-
-			// Şirket adını kullanarak şirketi bulma
-			var company = await _context.Companies.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName);
-			if (company == null)
-			{
-				throw new InvalidOperationException($"Adı '{personalCompanyCategoryDto.CompanyName}' olan şirket bulunamadı.");
-			}
-
-			// DTO'dan Entity'ye mapleme işlemi
-			var personalCompanyCategory = _mapper.Map<PersonalCompanyCategory>(personalCompanyCategoryDto);
-			personalCompanyCategory.Id = Guid.NewGuid().ToString(); // Yeni bir ID oluşturuluyor
-			personalCompanyCategory.CompanyId = company.Id; // Şirket ID'sini ilişkilendiriyoruz
-
-			// Yeni kategori ekleniyor
-			await _context.PersonalCompanyCategories.AddAsync(personalCompanyCategory);
-			await _context.SaveChangesAsync();
-
-			// Eklenen kategori DTO olarak geri döndürülüyor
-			return _mapper.Map<PersonalCompanyCategoryDto>(personalCompanyCategory);
-		}
-
-
-
-
-		public async Task<bool> DeletePersonalCompanyCategoryAsync(string id)
-		{
-			using var transaction = await _context.Database.BeginTransactionAsync();
-			try
-			{
-				// Kategoriye bağlı ürünleri al
-				var products = await _context.Products
-					.Where(p => p.PersonalCompanyCategoryId == id)
+				var checkouts = await _context.Checkouts
+					.Where(c => c.ProductId == product.Id)
 					.ToListAsync();
 
-				foreach (var product in products)
+				foreach (var checkout in checkouts)
 				{
-					// Ürünlere bağlı checkouts'ları al
-					var checkouts = await _context.Checkouts
-						.Where(c => c.ProductId == product.Id)
-						.ToListAsync();
-
-					foreach (var checkout in checkouts)
+					if (!string.IsNullOrEmpty(checkout.CompanyId))
 					{
-						if (!string.IsNullOrEmpty(checkout.CompanyId))
+						var company = _context.Companies.Local.FirstOrDefault(c => c.Id == checkout.CompanyId);
+
+						if (company == null)
 						{
-							// Şirketi önce Local olarak kontrol et
-							var company = _context.Companies.Local.FirstOrDefault(c => c.Id == checkout.CompanyId);
+							company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
+						}
 
-							if (company == null)
-							{
-								// Eğer Local'de yoksa veritabanından yükle
-								company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
-							}
+						if (company != null)
+						{
+							company.TotalIncome -= (double)checkout.Gain;
+							company.TotalExpense -= (double)checkout.Expense;
+							company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
 
-							if (company != null)
-							{
-								// Şirketin toplam değerlerini güncelle
-								company.TotalIncome -= (double)checkout.Gain;
-								company.TotalExpense -= (double)checkout.Expense;
-								company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
-
-								_context.Companies.Update(company);
-							}
+							_context.Companies.Update(company);
 						}
 					}
-
-					// Checkouts'ları sil
-					_context.Checkouts.RemoveRange(checkouts);
-
-					// Ürünü sil
-					_context.Products.Remove(product);
 				}
 
-				// Kategoriyi al
-				var category = await _context.PersonalCompanyCategories.FindAsync(id);
-				if (category != null)
-				{
-					// Şirketi önce Local olarak kontrol et
-					var company = _context.Companies.Local.FirstOrDefault(c => c.Id == category.CompanyId);
+				_context.Checkouts.RemoveRange(checkouts);
 
-					if (company == null)
-					{
-						// Eğer Local'de yoksa veritabanından yükle
-						company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == category.CompanyId);
-					}
-
-					if (company != null)
-					{
-						// Şirketin toplam değerlerini güncelle
-						company.TotalIncome -= (double)category.PersonalCompanyCategoryGain;
-						company.TotalExpense -= (double)category.PersonalCompanyCategoryExpense;
-						company.TotalBalance -= ((double)category.PersonalCompanyCategoryGain - (double)category.PersonalCompanyCategoryExpense);
-
-						_context.Companies.Update(company);
-					}
-
-					// Kategoriyi sil
-					_context.PersonalCompanyCategories.Remove(category);
-				}
-
-				await _context.SaveChangesAsync();
-				await transaction.CommitAsync();
-
-				return true;
-			}
-			catch
-			{
-				await transaction.RollbackAsync();
-				throw;
-			}
-		}
-
-
-
-
-		public async Task<IEnumerable<CategorySummary>> GetCategorySummaryAsync(string companyId, DateTime startDate, DateTime endDate)
-		{
-			// Belirtilen şirkete ait tüm kategoriler
-			var categories = await _context.PersonalCompanyCategories
-				.Where(c => c.CompanyId == companyId)
-				.ToListAsync();
-
-			var categorySummary = new List<CategorySummary>();
-
-			foreach (var category in categories)
-			{
-				// Seçilen tarih aralığında bu kategoriye ait günlük satışlar
-				var dailySales = await _context.DailySales
-					.Where(ds => ds.PersonalCompanyCategoryId == category.Id &&
-								 ds.Date >= startDate &&
-								 ds.Date <= endDate)
-					.ToListAsync();
-
-				// Kategori bazında toplam gelir, gider ve satış hesaplama
-				var totalSales = dailySales.Sum(ds => ds.SalesCount); // Toplam satışlar
-				var totalGain = dailySales.Sum(ds => ds.TotalGain);   // Toplam gelir
-				var totalExpense = dailySales.Sum(ds => ds.TotalExpense); // Toplam gider
-				var netProfit = totalGain - totalExpense; // Net kar
-
-				categorySummary.Add(new CategorySummary
-				{
-					CategoryId = category.Id,
-					CategoryName = category.PersonalCompanyCategoryName,
-					TotalSales = totalSales, // Toplam satışlar
-					TotalGain = totalGain,   // Toplam gelir
-					TotalExpense = totalExpense, // Toplam gider
-					NetProfit = netProfit    // Net kar
-				});
+				_context.Products.Remove(product);
 			}
 
-			return categorySummary;
-		}
-
-
-
-		public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoriesByCompanyIdAsync(string companyId)
-		{
-			// Yeni metodun implementasyonu
-			var categories = await _context.PersonalCompanyCategories
-				.Where(c => c.CompanyId == companyId)
-				.ToListAsync();
-
-			return _mapper.Map<List<PersonalCompanyCategoryDto>>(categories);
-		}
-
-		public async Task<List<PersonalCompanyCategoryDto>> GetAllPersonalCompanyCategoriesAsync()
-		{
-			var personalCompanyCategories = await _context.PersonalCompanyCategories
-	   .Select(pcc => new PersonalCompanyCategoryDto
-	   {
-		   Id = pcc.Id,
-		   PersonalCompanyCategoryName = pcc.PersonalCompanyCategoryName,
-		   PersonalCompanyCategoryGain = pcc.PersonalCompanyCategoryGain,
-		   PersonalCompanyCategoryExpense = pcc.PersonalCompanyCategoryExpense,
-		   CompanyId = pcc.CompanyId,
-		   CompanyName = pcc.Company != null ? pcc.Company.CompanyName : null,
-
-	   })
-	   .ToListAsync();
-
-			return personalCompanyCategories;
-		}
-
-		public async Task<PaginatedListDto<PersonalCompanyCategoryDto>> GetAllPersonalCompanyCategoriesPaginationAsync(PaginationRequest paginationRequest)
-		{
-			var query = _context.PersonalCompanyCategories
-				.Include(c => c.Company)
-			.Include(c => c.Products)
-			.AsQueryable();
-
-			var totalItems = await query.CountAsync();
-
-			var categories = await query
-				.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
-				.Take(paginationRequest.PageSize)
-				.ToListAsync();
-
-			var categoryDtos = categories.Select(category => new PersonalCompanyCategoryDto
+			var category = await _context.PersonalCompanyCategories.FindAsync(id);
+			if (category != null)
 			{
-				Id = category.Id,
-				PersonalCompanyCategoryName = category.PersonalCompanyCategoryName,
-				PersonalCompanyCategoryGain = category.PersonalCompanyCategoryGain,
-				PersonalCompanyCategoryExpense = category.PersonalCompanyCategoryExpense,
-				CompanyId = category.CompanyId,
-				CompanyName = category.Company?.CompanyName,
-			}).ToList();
-
-			var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
-
-			return new PaginatedListDto<PersonalCompanyCategoryDto>(categoryDtos, paginationMeta);
-		}
-
-		
-
-		public async Task<UpdatePersonalCompanyCategoryDto> UpdatePersonalCompanyCategoryAsync(
-	string id, UpdatePersonalCompanyCategoryDto personalCompanyCategoryDto)
-		{
-			// İlgili kategori kaydını veritabanından alıyoruz
-			var category = await _context.PersonalCompanyCategories
-				.Include(c => c.Company) // Şirket bilgilerini de almak için
-				.FirstOrDefaultAsync(c => c.Id == id);
-
-			if (category == null)
-				throw new KeyNotFoundException("Kategori tapılmadı.");
-
-			// Eğer yeni bir şirket adı girilmişse
-			if (!string.IsNullOrWhiteSpace(personalCompanyCategoryDto.CompanyName))
-			{
-				// Şirketi veritabanında kontrol et
-				var company = await _context.Companies
-					.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName);
+				var company = _context.Companies.Local.FirstOrDefault(c => c.Id == category.CompanyId);
 
 				if (company == null)
 				{
-					// Şirket yoksa yeni bir şirket oluştur
-					company = new Company
-					{
-						Id = Guid.NewGuid().ToString(),
-						CompanyName = personalCompanyCategoryDto.CompanyName,
-						PersonalCompanyCategories = new List<PersonalCompanyCategory>()
-					};
-
-					// Yeni şirketi veritabanına ekle
-					_context.Companies.Add(company);
-					await _context.SaveChangesAsync();
+					company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == category.CompanyId);
 				}
 
-				// Kategoriyi yeni şirkete bağla
-				category.CompanyId = company.Id;
-				category.Company = company;
+				if (company != null)
+				{
+					company.TotalIncome -= (double)category.PersonalCompanyCategoryGain;
+					company.TotalExpense -= (double)category.PersonalCompanyCategoryExpense;
+					company.TotalBalance -= ((double)category.PersonalCompanyCategoryGain - (double)category.PersonalCompanyCategoryExpense);
+
+					_context.Companies.Update(company);
+				}
+
+				_context.PersonalCompanyCategories.Remove(category);
 			}
 
-			// Kategori bilgilerini güncelle
-			category.PersonalCompanyCategoryName = personalCompanyCategoryDto.PersonalCompanyCategoryName
-				?? category.PersonalCompanyCategoryName;
-
-			// Değişiklikleri kaydet
-			_context.PersonalCompanyCategories.Update(category);
 			await _context.SaveChangesAsync();
+			await transaction.CommitAsync();
 
-			// Güncellenen DTO'yu döndür
-			return new UpdatePersonalCompanyCategoryDto
+			return true;
+		}
+		catch
+		{
+			await transaction.RollbackAsync();
+			throw;
+		}
+	}
+
+
+
+
+	public async Task<IEnumerable<CategorySummary>> GetCategorySummaryAsync(string companyId, DateTime startDate, DateTime endDate)
+	{
+		var categories = await _context.PersonalCompanyCategories
+			.Where(c => c.CompanyId == companyId)
+			.ToListAsync();
+
+		var categorySummary = new List<CategorySummary>();
+
+		foreach (var category in categories)
+		{
+			var dailySales = await _context.DailySales
+				.Where(ds => ds.PersonalCompanyCategoryId == category.Id &&
+							 ds.Date >= startDate &&
+							 ds.Date <= endDate)
+				.ToListAsync();
+
+			var totalSales = dailySales.Sum(ds => ds.SalesCount);
+			var totalGain = dailySales.Sum(ds => ds.TotalGain);
+			var totalExpense = dailySales.Sum(ds => ds.TotalExpense);
+			var netProfit = totalGain - totalExpense;
+
+			categorySummary.Add(new CategorySummary
 			{
-				PersonalCompanyCategoryName = category.PersonalCompanyCategoryName,
-				CompanyName = category.Company?.CompanyName
-			};
+				CategoryId = category.Id,
+				CategoryName = category.PersonalCompanyCategoryName,
+				TotalSales = totalSales,
+				TotalGain = totalGain,
+				TotalExpense = totalExpense,
+				NetProfit = netProfit
+			});
 		}
 
-		public Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyReport(string companyId, int year, int month)
+		return categorySummary;
+	}
+
+
+
+	public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoriesByCompanyIdAsync(string companyId)
+	{
+		var categories = await _context.PersonalCompanyCategories
+			.Where(c => c.CompanyId == companyId)
+			.ToListAsync();
+
+		return _mapper.Map<List<PersonalCompanyCategoryDto>>(categories);
+	}
+
+	public async Task<List<PersonalCompanyCategoryDto>> GetAllPersonalCompanyCategoriesAsync()
+	{
+		var personalCompanyCategories = await _context.PersonalCompanyCategories
+   .Select(pcc => new PersonalCompanyCategoryDto
+   {
+	   Id = pcc.Id,
+	   PersonalCompanyCategoryName = pcc.PersonalCompanyCategoryName,
+	   PersonalCompanyCategoryGain = pcc.PersonalCompanyCategoryGain,
+	   PersonalCompanyCategoryExpense = pcc.PersonalCompanyCategoryExpense,
+	   CompanyId = pcc.CompanyId,
+	   CompanyName = pcc.Company != null ? pcc.Company.CompanyName : null,
+
+   })
+   .ToListAsync();
+
+		return personalCompanyCategories;
+	}
+
+	public async Task<PaginatedListDto<PersonalCompanyCategoryDto>> GetAllPersonalCompanyCategoriesPaginationAsync(PaginationRequest paginationRequest)
+	{
+		var query = _context.PersonalCompanyCategories
+			.Include(c => c.Company)
+		.Include(c => c.Products)
+		.AsQueryable();
+
+		var totalItems = await query.CountAsync();
+
+		var categories = await query
+			.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
+			.Take(paginationRequest.PageSize)
+			.ToListAsync();
+
+		var categoryDtos = categories.Select(category => new PersonalCompanyCategoryDto
 		{
-			throw new NotImplementedException();
-		}
+			Id = category.Id,
+			PersonalCompanyCategoryName = category.PersonalCompanyCategoryName,
+			PersonalCompanyCategoryGain = category.PersonalCompanyCategoryGain,
+			PersonalCompanyCategoryExpense = category.PersonalCompanyCategoryExpense,
+			CompanyId = category.CompanyId,
+			CompanyName = category.Company?.CompanyName,
+		}).ToList();
 
-		public Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyIncomeAndExpenseAsync(string companyId, int year, int month)
+		var paginationMeta = new PaginationMeta(paginationRequest.Page, paginationRequest.PageSize, totalItems);
+
+		return new PaginatedListDto<PersonalCompanyCategoryDto>(categoryDtos, paginationMeta);
+	}
+
+
+
+	public async Task<UpdatePersonalCompanyCategoryDto> UpdatePersonalCompanyCategoryAsync(
+string id, UpdatePersonalCompanyCategoryDto personalCompanyCategoryDto)
+	{
+		var category = await _context.PersonalCompanyCategories
+			.Include(c => c.Company)
+			.FirstOrDefaultAsync(c => c.Id == id);
+
+		if (category == null)
+			throw new KeyNotFoundException("Kategori tapılmadı.");
+
+		if (!string.IsNullOrWhiteSpace(personalCompanyCategoryDto.CompanyName))
 		{
-			throw new NotImplementedException();
+			var company = await _context.Companies
+				.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName);
+
+			if (company == null)
+			{
+				company = new Company
+				{
+					Id = Guid.NewGuid().ToString(),
+					CompanyName = personalCompanyCategoryDto.CompanyName,
+					PersonalCompanyCategories = new List<PersonalCompanyCategory>()
+				};
+
+				_context.Companies.Add(company);
+				await _context.SaveChangesAsync();
+			}
+
+			category.CompanyId = company.Id;
+			category.Company = company;
 		}
 
+		category.PersonalCompanyCategoryName = personalCompanyCategoryDto.PersonalCompanyCategoryName
+			?? category.PersonalCompanyCategoryName;
 
-		//public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyReport(string companyId, int year, int month)
-		//{
-		//	// Şirkete ait PersonalCompanyCategory'leri ve DailySales'lerini getiriyoruz
-		//	var personalCompanyCategories = await _context.PersonalCompanyCategories
-		//		.Where(pcc => pcc.CompanyId == companyId)
-		//		.Include(pcc => pcc.DailySales) // DailySales ile ilişkiyi yüklüyoruz
-		//		.ToListAsync();
+		_context.PersonalCompanyCategories.Update(category);
+		await _context.SaveChangesAsync();
 
-		//	// Eğer kategori bulunmazsa hata fırlatılıyor
-		//	if (personalCompanyCategories == null || personalCompanyCategories.Count == 0)
-		//	{
-		//		throw new KeyNotFoundException("Bu şirkete ait PersonalCompanyCategory bulunamadı.");
-		//	}
-
-		//	// Kategorileri dönüştürüyoruz
-		//	return personalCompanyCategories.Select(personalCompanyCategory =>
-		//	{
-		//		// Belirtilen yıl ve aya ait günlük satış verilerini filtrele
-		//		var monthlyDailySales = personalCompanyCategory.DailySales
-		//			.Where(ds => ds.Year == year && ds.Month == month)
-		//			.ToList();
-
-		//		// Ay içindeki tüm günler için satışları hesapla
-		//		var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
-		//		{
-		//			var daySales = monthlyDailySales.FirstOrDefault(ds => ds.Day == day);
-		//			return new DailySalesDto
-		//			{
-		//				Day = day,
-		//				SalesCount = daySales?.SalesCount ?? 0 // Eğer o gün için satış yoksa 0 döndür
-		//			};
-		//		}).ToList();
-
-		//		// DTO'ya dönüştür
-		//		return new PersonalCompanyCategoryDto
-		//		{
-		//			Id = personalCompanyCategory.Id,
-		//			PersonalCompanyCategoryName = personalCompanyCategory.PersonalCompanyCategoryName,
-		//			DailySales = dailySales,
-		//			PersonalCompanyCategoryGain = personalCompanyCategory.PersonalCompanyCategoryGain ?? 0,
-		//			PersonalCompanyCategoryExpense = personalCompanyCategory.PersonalCompanyCategoryExpense ?? 0
-		//		};
-		//	}).ToList();
-		//}
-
-
-		//public async Task<List<PersonalCompanyCategoryDto>> GetPersonalCompanyCategoryMonthlyIncomeAndExpenseAsync(string companyId, int year, int month)
-		//{
-		//	// Belirtilen yıl ve aya ait tüm Checkout'ları alıyoruz
-		//	var monthlyCheckouts = await _context.Checkouts
-		//		.Where(co => co.DateTime.HasValue &&
-		//					 co.DateTime.Value.Year == year &&
-		//					 co.DateTime.Value.Month == month &&
-		//					 co.CompanyId == companyId) // Şirket filtrelemesi
-		//		.ToListAsync();
-
-		//	// Şirkete ait PersonalCompanyCategory'leri alıyoruz
-		//	var personalCompanyCategories = await _context.PersonalCompanyCategories
-		//		.Where(pcc => pcc.CompanyId == companyId)
-		//		.Include(pcc => pcc.DailySales) // Günlük satışları dahil ediyoruz
-		//		.ToListAsync();
-
-		//	// DTO listesi oluşturuluyor
-		//	var personalCompanyCategoryDtos = personalCompanyCategories.Select(personalCompanyCategory =>
-		//	{
-		//		// İlgili Checkout'ları filtreliyoruz
-		//		var relatedCheckouts = monthlyCheckouts
-		//			.Where(co => co.PersonalCompanyCategoryId == personalCompanyCategory.Id)
-		//			.ToList();
-
-		//		// Günlük satışları hesaplıyoruz
-		//		var dailySales = Enumerable.Range(1, DateTime.DaysInMonth(year, month)).Select(day =>
-		//		{
-		//			var daySales = relatedCheckouts
-		//				.Where(co => co.DateTime.HasValue && co.DateTime.Value.Day == day);
-
-		//			return new DailySalesDto
-		//			{
-		//				Day = day,
-		//				SalesCount = daySales.Count() // Günlük satış sayısı
-		//			};
-		//		}).ToList();
-
-		//		// Toplam gelir ve gider hesaplanıyor
-		//		var totalGain = relatedCheckouts.Sum(co => co.Gain ?? 0);
-		//		var totalExpense = relatedCheckouts.Sum(co => co.Expense ?? 0);
-
-		//		// DTO'yu oluşturuyoruz
-		//		return new PersonalCompanyCategoryDto
-		//		{
-		//			Id = personalCompanyCategory.Id,
-		//			PersonalCompanyCategoryName = personalCompanyCategory.PersonalCompanyCategoryName,
-		//			DailySales = dailySales,
-		//			PersonalCompanyCategoryGain = totalGain,
-		//			PersonalCompanyCategoryExpense = totalExpense
-		//		};
-		//	}).ToList();
-
-		//	return personalCompanyCategoryDtos;
-		//}
-
+		return new UpdatePersonalCompanyCategoryDto
+		{
+			PersonalCompanyCategoryName = category.PersonalCompanyCategoryName,
+			CompanyName = category.Company?.CompanyName
+		};
 	}
 }

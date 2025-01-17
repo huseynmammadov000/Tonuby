@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Models.DTOs.Pagination;
@@ -9,6 +10,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
+	[Authorize]
 	public class PersonalCompanyCategoryController : ControllerBase
 	{
 		private readonly IPersonalCompanyCategoryService _service;
@@ -74,26 +76,23 @@ namespace TonubyExcellApp.Controllers
 		{
 			try
 			{
-				// Kategori silme işlemi
 				var isDeleted = await _service.DeletePersonalCompanyCategoryAsync(id);
 
 				if (isDeleted)
 				{
-					// Silme işlemi başarılıysa NoContent döndür
+					
 					return NoContent();
 				}
 
-				// Silme işlemi başarısızsa hata döndür
 				return BadRequest("Kategori silinemedi.");
 			}
 			catch (KeyNotFoundException ex)
 			{
-				// Eğer kategori bulunamazsa NotFound döndür
 				return NotFound(ex.Message);
 			}
 			catch (Exception ex)
 			{
-				// Diğer hatalar için InternalServerError döndür
+				
 				return StatusCode(500, $"Sunucu hatası: {ex.Message}");
 			}
 		}
@@ -119,48 +118,6 @@ namespace TonubyExcellApp.Controllers
 			return Ok(result);
 		}
 
-
-		[HttpGet("monthly-report")]
-		public async Task<IActionResult> GetMonthlyReport([FromQuery] string companyId, [FromQuery] int year, [FromQuery] int month)
-		{
-			try
-			{
-				if (string.IsNullOrEmpty(companyId))
-				{
-					return BadRequest("CompanyId is required.");
-				}
-
-				var report = await _service.GetPersonalCompanyCategoryMonthlyReport(companyId, year, month);
-
-				return Ok(report);
-			}
-			catch (KeyNotFoundException ex)
-			{
-				return NotFound(new { Message = ex.Message });
-			}
-			catch (Exception ex)
-			{
-				return StatusCode(500, new { Message = "An unexpected error occurred.", Details = ex.Message });
-			}
-		}
-
-		[HttpGet("monthly-income-expense")]
-		public async Task<IActionResult> GetMonthlyIncomeAndExpense([FromQuery] string companyId, [FromQuery] int year, [FromQuery] int month)
-		{
-			try
-			{
-				var report = await _service.GetPersonalCompanyCategoryMonthlyIncomeAndExpenseAsync(companyId, year, month);
-				return Ok(report);
-			}
-			catch (KeyNotFoundException ex)
-			{
-				return NotFound(new { Message = ex.Message });
-			}
-			catch (Exception ex)
-			{
-				return StatusCode(500, new { Message = "An unexpected error occurred.", Details = ex.Message });
-			}
-		}
 
 		[HttpGet("get-category-summary")]
 		public async Task<IActionResult> GetCategorySummary(string companyId, DateTime startDate, DateTime endDate)

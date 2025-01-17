@@ -33,21 +33,7 @@ namespace TonubyExcellApp.Controllers
 			return Ok(checkouts);
 		}
 
-		//[HttpGet("get-checkout/{id}")]
-		//public async Task<IActionResult> GetCheckoutById(string id)
-		//{
-		//	var checkout = await _checkoutService.GetCheckoutByIdAsync(id);
-		//	if (checkout == null)
-		//		return NotFound($"Checkout with ID {id} not found.");
-		//	return Ok(checkout);
-		//}
-
-		//[HttpPut("update-checkout/{id}")]
-		//public async Task<IActionResult> UpdateCheckout(string id, [FromBody] CheckoutRequestDto request)
-		//{
-		//	var updatedCheckout = await _checkoutService.UpdateCheckoutAsync(id, request);
-		//	return Ok(updatedCheckout);
-		//}
+		
 
 		[HttpDelete("delete/{id}")]
 		public async Task<IActionResult> DeleteCheckout(string id)
