@@ -49,6 +49,7 @@ public class MeetingService(AppDbContext context, IUserProvider provider) : IMee
 		{
 			Id = w.Id,
 			Name = w.Name,
+			CompanyName = w.CompanyName,
 			Date = w.Date,
 			Status = w.Status
 		}).ToList();
@@ -76,6 +77,7 @@ public class MeetingService(AppDbContext context, IUserProvider provider) : IMee
 				 Id = meeting.CustomerId,
 				 Name = meeting.Customer?.FullName ?? "Unknown"
 			 },
+			CompanyName=meeting.CompanyName,
 			Date = meeting.Date,
 			Description = meeting.Description!,
 			Result = meeting.Result!,
@@ -101,6 +103,7 @@ public class MeetingService(AppDbContext context, IUserProvider provider) : IMee
 		{
 			Id = m.Id,
 			Date = m.Date,
+			CompanyName = m.CompanyName,
 			Status = m.Status,
 			Name = m.Name
 		}).ToListAsync();
@@ -118,6 +121,7 @@ public class MeetingService(AppDbContext context, IUserProvider provider) : IMee
 		var newMeeting = new Meeting()
 		{
 			Name = request.Name,
+			CompanyName = request.CompanyName,
 			Description = request.Description,
 			CustomerId = request.CustomerId,
 			Date = request.Date,
@@ -135,6 +139,7 @@ public class MeetingService(AppDbContext context, IUserProvider provider) : IMee
 		var meeting = await _context.Meetings.FirstOrDefaultAsync(m => m.Id == request.Id) ?? throw new InvalidOperationException("Meeting not found");
 
 		meeting.Name = request.Name;
+		meeting.CompanyName = request.CompanyName;
 		meeting.Description = request.Description;
 		meeting.CustomerId = request.CustomerId;
 		meeting.Date = request.Date;

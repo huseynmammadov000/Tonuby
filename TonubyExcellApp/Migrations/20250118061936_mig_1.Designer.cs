@@ -12,7 +12,7 @@ using TonubyExcellApp.Data;
 namespace TonubyExcellApp.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250117093739_mig_1")]
+    [Migration("20250118061936_mig_1")]
     partial class mig_1
     {
         /// <inheritdoc />
@@ -207,6 +207,10 @@ namespace TonubyExcellApp.Migrations
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("CompanyName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime2");
 
@@ -390,6 +394,12 @@ namespace TonubyExcellApp.Migrations
 
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime2");
+
+                    b.Property<double?>("Expense")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Gain")
+                        .HasColumnType("float");
 
                     b.Property<string>("Name")
                         .IsRequired()

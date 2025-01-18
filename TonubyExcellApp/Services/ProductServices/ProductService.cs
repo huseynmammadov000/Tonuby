@@ -48,7 +48,9 @@ namespace TonubyExcellApp.Services.ProductServices
 		   .Select(group => new ProductSalesDto
 		   {
 			   ProductName = group.Key, 
-			   SalesCount = group.Count() 
+			   SalesCount = group.Count() ,
+			   TotalGain = (double)group.Sum(p => p.Gain),
+			   TotalExpense =(double)group.Sum(p => p.Expense),
 		   })
 		   .OrderByDescending(p => p.SalesCount)
 		   .ToListAsync();

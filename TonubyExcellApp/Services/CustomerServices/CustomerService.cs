@@ -35,14 +35,14 @@ public class CustomerService : ICustomerService
 		}
 
 		var customers = await query
-			.OrderBy(c => c.FullName)
+			.OrderBy(c => c.CompanyName)
 			.Take(5)
 			.ToListAsync();
 
 		var customerDtos = customers.Select(u => new SearchResponse
 		{
 			Value = u.Id,
-			Label = u.FullName
+			Label = u.CompanyName
 		}).ToList();
 
 		return customerDtos;

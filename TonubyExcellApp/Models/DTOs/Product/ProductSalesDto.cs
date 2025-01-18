@@ -4,5 +4,7 @@
 	{
 		public string ProductName { get; set; }
 		public int SalesCount { get; set; }
+		public double TotalGain { get; set; }
+		public double TotalExpense { get; set; }
 	}
 }

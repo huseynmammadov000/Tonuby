@@ -207,6 +207,8 @@ public class CheckoutService : ICheckoutService
 				Name = requestDto.ProductName,
 				PersonalCompanyCategoryId = personalCompanyCategory.Id,
 				Checkouts = new List<Checkout>(),
+				Gain = (double)requestDto.Gain,
+				Expense = (double)requestDto.Expense,
 			};
 
 			await _context.Products.AddAsync(product);

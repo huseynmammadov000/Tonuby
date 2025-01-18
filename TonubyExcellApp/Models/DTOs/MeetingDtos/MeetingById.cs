@@ -8,6 +8,7 @@ public class MeetingById
 {
     public string Name { get; set; } = string.Empty;
     public CustomerResponse? Customer { get; set; }
+    public string CompanyName {  get; set; } = string.Empty;    
     public WorkerDto Worker { get; set; } = null!;
     public DateTime Date { get; set; }
     public Status Status { get; set; }
