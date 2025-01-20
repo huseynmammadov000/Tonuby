@@ -89,6 +89,16 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 
 				foreach (var checkout in checkouts)
 				{
+					var customer = await _context.Customers
+					.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
+
+					if (customer != null)
+					{
+						customer.Profit -= (double)checkout.Gain;
+						customer.Expense -= (double)checkout.Expense;
+						_context.Customers.Update(customer);
+					}
+
 					if (!string.IsNullOrEmpty(checkout.CompanyId))
 					{
 						var company = _context.Companies.Local.FirstOrDefault(c => c.Id == checkout.CompanyId);

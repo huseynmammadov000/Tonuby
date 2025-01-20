@@ -144,12 +144,30 @@ public class CompanyService : ICompanyService
 		using var transaction = await _context.Database.BeginTransactionAsync();
 		try
 		{
+			// Şirketin checkout'larını bul
 			var checkouts = await _context.Checkouts
 				.Where(c => c.CompanyId == companyId)
 				.ToListAsync();
 
+			// Checkout'ların müşterilerinin Gain ve Expense değerlerini güncelle
+			foreach (var checkout in checkouts)
+			{
+				var customer = await _context.Customers
+					.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
+
+				if (customer != null)
+				{
+					customer.Profit -= (double)checkout.Gain;
+					customer.Expense -= (double)checkout.Expense;
+				}
+
+				_context.Customers.Update(customer);
+			}
+
+			// Checkout'ları sil
 			_context.Checkouts.RemoveRange(checkouts);
 
+			// Şirketi ve ilişkili verileri sil
 			var company = await _context.Companies
 				.Include(c => c.PersonalCompanyCategories)
 					.ThenInclude(pcc => pcc.Products)
@@ -163,20 +181,24 @@ public class CompanyService : ICompanyService
 				.ToList();
 
 			_context.Products.RemoveRange(products);
-
 			_context.PersonalCompanyCategories.RemoveRange(company.PersonalCompanyCategories);
-
 			_context.Companies.Remove(company);
 
+			// Değişiklikleri veritabanına kaydet
 			await _context.SaveChangesAsync();
+
+			// Transaction'ı commit et
 			await transaction.CommitAsync();
 		}
 		catch
 		{
+			// Hata durumunda transaction'ı geri al
 			await transaction.RollbackAsync();
 			throw;
 		}
 	}
+
+
 
 
 	public async Task<PaginatedListDto<CompanyDto>> GetAllCompaniesPaginationAsync(PaginationRequest paginationRequest)

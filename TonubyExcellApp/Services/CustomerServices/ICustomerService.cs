@@ -13,7 +13,7 @@ namespace TonubyExcellApp.Services.CustomerServices
 		Task<CustomerDto> UpdateCustomerAsync(string id, CustomerDto customerDto);
 		Task<List<SearchResponse>> Search(string? searchTerm);
 		Task<List<ReferanceDto>> GetAllReferanceAsync();
-		Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null);
+		Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null,string status= "all" );
 		Task<bool> DeleteCustomerAsync(string id);
 	}
 }

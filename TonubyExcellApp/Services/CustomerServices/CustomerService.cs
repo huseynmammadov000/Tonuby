@@ -5,6 +5,7 @@ using TonubyExcellApp.Models.DTOs.CommonDTOs;
 using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Pagination;
 using TonubyExcellApp.Models.Entities;
+using TonubyExcellApp.Models.Enums;
 
 namespace TonubyExcellApp.Services.CustomerServices;
 
@@ -181,7 +182,10 @@ public class CustomerService : ICustomerService
 	}
 
 
-	public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null)
+	public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(
+		PaginationRequest paginationRequest,
+		string referanceName = null,
+		string status = "all") 
 	{
 		var query = _context.Customers
 			.Include(c => c.Referance)
@@ -192,6 +196,17 @@ public class CustomerService : ICustomerService
 			query = query.Where(c => c.Referance != null && c.Referance.ReferanceName == referanceName);
 		}
 
+		if (!string.IsNullOrEmpty(status) && status != "all")
+		{
+			if (Enum.TryParse<EnumStatus>(status, out var enumStatus)) 
+			{
+				query = query.Where(c => c.Status == enumStatus);
+			}
+			else
+			{
+				throw new ArgumentException("Invalid status value"); 
+			}
+		}
 
 		var totalItems = await query.CountAsync();
 

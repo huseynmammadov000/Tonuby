@@ -42,21 +42,23 @@ namespace TonubyExcellApp.Services.ProductServices
 		public async Task<List<ProductSalesDto>> GetProductsByDateAsync(string companyId, DateTime startDate, DateTime endDate)
 		{
 			var salesReport = await _context.Checkouts
-		   .Where(c => c.DateTime >= startDate && c.DateTime <= endDate) 
-		   .Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId) 
-		   .GroupBy(c => c.Product.Name) 
-		   .Select(group => new ProductSalesDto
-		   {
-			   ProductName = group.Key, 
-			   SalesCount = group.Count() ,
-			   TotalGain = (double)group.Sum(p => p.Gain),
-			   TotalExpense =(double)group.Sum(p => p.Expense),
-		   })
-		   .OrderByDescending(p => p.SalesCount)
-		   .ToListAsync();
+				.Where(c => c.DateTime >= startDate && c.DateTime <= endDate)
+				.Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId)
+				.GroupBy(c => new { c.Product.Name, c.Product.PersonalCompanyCategoryId }) 
+				.Select(group => new ProductSalesDto
+				{
+					ProductName = group.Key.Name,  
+					ProductCategoryId = group.Key.PersonalCompanyCategoryId, 
+					SalesCount = group.Count(),
+					TotalGain = (double)group.Sum(p => p.Gain),
+					TotalExpense = (double)group.Sum(p => p.Expense),
+				})
+				.OrderByDescending(p => p.SalesCount)
+				.ToListAsync();
 
 			return salesReport;
 		}
+
 
 		public async Task<ProductDto> CreateProductAsync(ProductDto productDto)
 		{
@@ -195,6 +197,15 @@ namespace TonubyExcellApp.Services.ProductServices
 
 				foreach (var checkout in checkouts)
 				{
+					var customer = await _context.Customers
+					.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
+
+					if (customer != null)
+					{
+						customer.Profit -= (double)checkout.Gain;
+						customer.Expense -= (double)checkout.Expense;
+						_context.Customers.Update(customer);
+					}
 					if (checkout.Company != null)
 					{
 						

@@ -9,7 +9,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	[Authorize]
+	//[Authorize]
 	public class ProductController : ControllerBase
 	{
 		private readonly IProductService _productService;
@@ -56,7 +56,7 @@ namespace TonubyExcellApp.Controllers
 		[HttpGet("get-all-products-by-date")]
 		public async Task<IActionResult> GetAllProductsByDate([FromQuery] string companyId, [FromQuery] DateTime startDate,DateTime endDate)
 		{
-			var products = await _productService.GetProductsByDateAsync(companyId,startDate,endDate);
+			var products = await _productService.GetProductsByDateAsync(companyId, startDate,endDate);
 
 			return Ok(products);
 		}

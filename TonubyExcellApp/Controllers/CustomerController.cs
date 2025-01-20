@@ -94,9 +94,9 @@ namespace TonubyExcellApp.Controllers
 		}
 
 		[HttpGet("get-all-customers-by-referance")]
-		public async Task<IActionResult> GetAllCustomersByReferance([FromQuery]PaginationRequest paginationRequest,[FromQuery]string referanceName)
+		public async Task<IActionResult> GetAllCustomersByReferance([FromQuery]PaginationRequest paginationRequest,[FromQuery]string referanceName, [FromQuery] string status)
 		{
-			var result = await _customerService.GetAllCustomersByReferancePaginationAsync(paginationRequest, referanceName);
+			var result = await _customerService.GetAllCustomersByReferancePaginationAsync(paginationRequest, referanceName,status);
 			return Ok(result);
 		}
 	}
