@@ -119,8 +119,8 @@ public static class DI
 			options.AddDefaultPolicy(builder =>
 			{
 				builder.SetIsOriginAllowedToAllowWildcardSubdomains()
-					   .WithOrigins("http://localhost:5173", "https://*.digicardsapp.com")
-					   .AllowAnyHeader()
+                       .WithOrigins("http://localhost:5173", "https://tonubycrm.net")
+                       .AllowAnyHeader()
 					   .AllowAnyMethod()
 					   .AllowCredentials();
 			});
