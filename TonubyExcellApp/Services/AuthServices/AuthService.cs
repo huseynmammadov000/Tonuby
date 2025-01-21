@@ -3,16 +3,18 @@ using System.Security.Cryptography;
 using TonubyExcellApp.Data;
 using TonubyExcellApp.Models.DTOs.Auth;
 using TonubyExcellApp.Models.Entities;
+using TonubyExcellApp.Providers;
 using TonubyExcellApp.Services.JWT;
 using TonubyExcellApp.Services.Password;
 
 namespace TonubyExcellApp.Services.AuthServices;
 
-public class AuthService(AppDbContext context, ITokenService tokenService, IPasswordService passwordService) : IAuthService
+public class AuthService(AppDbContext context, ITokenService tokenService, IPasswordService passwordService , IUserProvider userProvider) : IAuthService
 {
 	private readonly AppDbContext _context = context;
 	private readonly ITokenService _tokenService = tokenService;
 	private readonly IPasswordService _passwordService = passwordService;
+	private readonly  IUserProvider _userProvider = userProvider;
 
 	public async Task<string> RegisterAsync(RegisterRequest request)
 	{
@@ -35,7 +37,7 @@ public class AuthService(AppDbContext context, ITokenService tokenService, IPass
 
 	public async Task<TokenResponse> LoginAsync(LoginRequest request)
 	{
-		var user = await _context.Users.SingleOrDefaultAsync(u => u.Email == request.Email);
+		var user = await _context.Users.SingleOrDefaultAsync(u => u.FullName == request.UserName);
 
 		if (user == null || !_passwordService.VerifyPassword(user.PasswordHash, request.Password)) return null!;
 
@@ -92,4 +94,6 @@ public class AuthService(AppDbContext context, ITokenService tokenService, IPass
 		rng.GetBytes(randomNumber);
 		return Convert.ToBase64String(randomNumber);
 	}
+
+	
 }

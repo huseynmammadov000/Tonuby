@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using TonubyExcellApp.Data;
+using TonubyExcellApp.Models.DTOs.Auth;
 using TonubyExcellApp.Models.DTOs.MoneyStorage;
 using TonubyExcellApp.Models.DTOs.User;
 using TonubyExcellApp.Models.Entities;
@@ -101,5 +103,72 @@ public class UserService : IUserService
 		return (TotalCategoryBalance: totalCategoryBalance, TotalMoneyStorageBalance: totalMoneyStorageBalance, Discrepancy: discrepancy);
 	}
 
+	public async Task<bool> ChangePasswordAsync(ChangePasswordRequest model)
+	{
+		var userId = _userProvider.GetId();
+		var user = await _appDbContext.Users.FindAsync(userId); 
+		if (user == null)
+		{
+			throw new InvalidOperationException("User not found.");
+		}
 
+		if (!VerifyPasswordHash(model.CurrentPassword, user.PasswordHash))
+		{
+			throw new InvalidOperationException("Current password is incorrect.");
+		}
+
+		if (model.NewPassword != model.ConfirmPassword)
+		{
+			throw new InvalidOperationException("New password and confirm password do not match.");
+		}
+
+		user.PasswordHash = HashPassword(model.NewPassword);
+
+		_appDbContext.Users.Update(user);
+		await _appDbContext.SaveChangesAsync();
+
+		return true;
+	}
+
+
+	private bool VerifyPasswordHash(string password, string storedHash)
+	{
+		var hashOfInput = HashPassword(password);
+		return hashOfInput == storedHash;
+	}
+
+
+	private string HashPassword(string password)
+	{
+		using (var sha256 = System.Security.Cryptography.SHA256.Create())
+		{
+			var hashedBytes = sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
+			return Convert.ToBase64String(hashedBytes);
+		}
+	}
+
+
+	public async Task<bool> ChangeUsernameAsync(ChangeUsernameRequest model)
+	{
+		var userId = _userProvider.GetId();
+
+		if (userId == null)
+		{
+			throw new Exception("");
+		}
+
+		var user = await _appDbContext.Users.FirstOrDefaultAsync(x => x.Id == userId);
+
+		if (user == null)
+		{
+			throw new Exception("User not found");
+
+		}
+
+		user.FullName = model.NewUsername;
+
+		_appDbContext.Users.Update(user);
+		await _appDbContext.SaveChangesAsync();
+		return true;
+	}
 }

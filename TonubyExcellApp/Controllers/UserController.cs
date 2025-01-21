@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using TonubyExcellApp.Models.DTOs.Auth;
 using TonubyExcellApp.Models.DTOs.MoneyStorage;
 using TonubyExcellApp.Models.DTOs.User;
 using TonubyExcellApp.Models.Entities;
@@ -43,4 +44,48 @@ public class UserController : ControllerBase
 			Discrepancy = result.Discrepancy
 		});
 	}
+
+	[HttpPost("change-username")]
+	public async Task<IActionResult> ChangeUsername([FromBody] ChangeUsernameRequest model)
+	{
+		try
+		{
+			var result = await _userService.ChangeUsernameAsync(model);
+			if (!result) return BadRequest("Username change failed.");
+
+			return Ok(true);
+		}
+		catch (InvalidOperationException ex)
+		{
+			return BadRequest(ex.Message);
+		}
+		catch (Exception ex)
+		{
+			return BadRequest(ex.Message);
+		}
+	}
+	[HttpPost("change-password")]
+	public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest model)
+	{
+		try
+		{
+			var result = await _userService.ChangePasswordAsync(model);
+			if (!result)
+			{
+				return BadRequest("Password change failed.");
+			}
+
+			return Ok(true);
+		}
+		catch (InvalidOperationException ex)
+		{
+			return BadRequest(ex.Message);
+		}
+		catch (Exception ex)
+		{
+			return BadRequest("An unexpected error occurred.");
+		}
+	}
+
+
 }

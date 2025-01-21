@@ -1,4 +1,5 @@
-﻿using TonubyExcellApp.Models.DTOs.MoneyStorage;
+﻿using TonubyExcellApp.Models.DTOs.Auth;
+using TonubyExcellApp.Models.DTOs.MoneyStorage;
 using TonubyExcellApp.Models.DTOs.User;
 
 namespace TonubyExcellApp.Services.UserServices
@@ -7,5 +8,7 @@ namespace TonubyExcellApp.Services.UserServices
 	{
 		Task<List<MoneyStorageDto>> Get(string companyId);
 		Task<(double TotalCategoryBalance, double TotalMoneyStorageBalance, double Discrepancy)> Analyze(string companyId, List<MoneyStorageDto> moneyStorages);
+		Task<bool> ChangePasswordAsync(ChangePasswordRequest model);
+		Task<bool> ChangeUsernameAsync(ChangeUsernameRequest model);
 	}
 }
