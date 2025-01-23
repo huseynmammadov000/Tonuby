@@ -1,7 +1,6 @@
 ﻿using Lib.Net.Http.WebPush;
 using Lib.Net.Http.WebPush.Authentication;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Identity.Client;
 using System.Text.Json;
 using TonubyExcellApp.Configurations;
 using TonubyExcellApp.Data;
@@ -40,7 +39,7 @@ namespace TonubyExcellApp.Services.PushNotificationServices
 					string title = "Reminder";
 					string message = $"You have a meeting scheduled today: {meeting.Name}.";
 					// Send notification
-					await SendNotification(manager, title, message, $"{meeting.Manager.Role}/meetings", "webonly-meeting");
+					await SendNotification(manager, title, message, $"all-meetings", "tonuby-meeting");
 				}
 			}
 		}
