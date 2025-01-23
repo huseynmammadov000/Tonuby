@@ -39,7 +39,7 @@ namespace TonubyExcellApp.Services.PushNotificationServices
                     string title = "Reminder";
                     string message = $"You have a meeting scheduled today: {meeting.Name}.";
                     // Send notification
-                    await SendNotification(manager, title, message, $"all-meetings", "tonuby-meeting");
+                    await SendNotification(manager, title, message, $"user/all-meetings", "tonuby-meeting");
                 }
             }
         }
