@@ -10,5 +10,6 @@ namespace TonubyExcellApp.Services.PushNotificationServices
 		Task<PaginatedListDto<GetNotificationResponse>> GetNotifications(PaginationRequest request);
 		Task SendNotification(User user, string title, string message, string url, string tag);
 		Task SendDailyMeetingNotifications();
-	}
+        Task<string> Subscribe(SubscribeRequest request);
+    }
 }
