@@ -119,7 +119,7 @@ public static class DI
 			options.AddDefaultPolicy(builder =>
 			{
 				builder.SetIsOriginAllowedToAllowWildcardSubdomains()
-                       .WithOrigins("http://localhost:5173", "https://tonubycrm.net")
+                       .WithOrigins("http://localhost:5173", "http://localhost:5175", "https://tonubycrm.net")
                        .AllowAnyHeader()
 					   .AllowAnyMethod()
 					   .AllowCredentials();

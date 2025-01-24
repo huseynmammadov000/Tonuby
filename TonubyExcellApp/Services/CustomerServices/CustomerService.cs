@@ -185,7 +185,8 @@ public class CustomerService : ICustomerService
 	public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(
 		PaginationRequest paginationRequest,
 		string referanceName = null,
-		string status = "all") 
+		string status = "all",
+		string search = "all")
 	{
 		var query = _context.Customers
 			.Include(c => c.Referance)
@@ -198,13 +199,25 @@ public class CustomerService : ICustomerService
 
 		if (!string.IsNullOrEmpty(status) && status != "all")
 		{
-			if (Enum.TryParse<EnumStatus>(status, out var enumStatus)) 
+			if (Enum.TryParse<EnumStatus>(status, out var enumStatus))
 			{
 				query = query.Where(c => c.Status == enumStatus);
 			}
 			else
 			{
-				throw new ArgumentException("Invalid status value"); 
+				throw new ArgumentException("Invalid status value");
+			}
+		}
+
+		if (search != "all")
+		{
+			if (!string.IsNullOrEmpty(search))
+			{
+				search = search.ToLower();
+				query = query.Where(c =>
+					c.FullName.ToLower().Contains(search) ||
+					c.Profession.ToLower().Contains(search) ||
+					c.CompanyName.ToLower().Contains(search));
 			}
 		}
 
@@ -221,6 +234,7 @@ public class CustomerService : ICustomerService
 
 		return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
 	}
+
 
 
 
