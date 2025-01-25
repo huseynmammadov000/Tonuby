@@ -13,7 +13,6 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDomainServices(builder.Configuration);
 builder.Services.AddHangfireService(builder.Configuration);
-
 builder.Services.AddDbContext(builder.Configuration);
 builder.Services.AddCorsHandle();
 builder.Services.AddAutoMapper(typeof(MappingProfile));
@@ -50,7 +49,6 @@ using (var scope = app.Services.CreateScope())
 	scheduler.ScheduleJobs();
 }
 
-app.Run();
 app.Run();
 
 
