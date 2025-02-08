@@ -56,6 +56,7 @@ public class CustomerService : ICustomerService
 		var referance = await GetOrAddReferance(customerDto.ReferanceName);
 
 		customer.ReferanceId = referance.Id;
+		customer.CreatedTime = DateTime.Now;
 
 		await _context.Customers.AddAsync(customer);
 		await _context.SaveChangesAsync();
@@ -84,7 +85,11 @@ public class CustomerService : ICustomerService
 
 	public async Task<PaginatedListDto<CustomerDto>> GetAllCustomersPaginationAsync(PaginationRequest paginationRequest)
 	{
-		var query = _context.Customers.Include(c => c.Referance).AsQueryable();
+		var query = _context.Customers
+			.Include(c => c.Referance)
+			.OrderByDescending(c=> c.CreatedTime)
+			.AsQueryable();
+
 		var totalItems = await query.CountAsync();
 
 		var customers = await query
@@ -189,6 +194,7 @@ public class CustomerService : ICustomerService
 		string search = "all")
 	{
 		var query = _context.Customers
+			.OrderByDescending(c => c.CreatedTime)
 			.Include(c => c.Referance)
 			.AsQueryable();
 

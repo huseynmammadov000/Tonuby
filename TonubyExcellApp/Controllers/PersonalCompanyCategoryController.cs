@@ -93,7 +93,7 @@ namespace TonubyExcellApp.Controllers
 			catch (Exception ex)
 			{
 				
-				return StatusCode(500, $"Sunucu hatası: {ex.Message}");
+				return StatusCode(500, ex.Message);
 			}
 		}
 

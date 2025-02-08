@@ -18,5 +18,6 @@ namespace TonubyExcellApp.Models.DTOs.Customer
 		public double? Profit { get; set; } = 0;
 		public double? Expense { get; set; } = 0;
 		public string? Note { get; set; }
+		public DateTime? CreatedTime { get; set; }
 	}
 }

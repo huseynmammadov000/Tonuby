@@ -21,6 +21,7 @@
 		public decimal? Expense { get; set; }
 		public string? Note { get; set; }
 		public DateTime? DateTime { get; set; } 
+		public DateTime? CreatedTime { get; set; }
 	}
 
 }

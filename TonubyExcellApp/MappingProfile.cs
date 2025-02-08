@@ -103,6 +103,7 @@ public class MappingProfile : Profile
 			.ForMember(dest => dest.Profit, opt => opt.MapFrom(src => src.Profit ?? 0))
 			.ForMember(dest => dest.Expense, opt => opt.MapFrom(src => src.Expense ?? 0))
 			.ForMember(dest => dest.Note, opt => opt.MapFrom(src => src.Note ?? string.Empty))
+			.ForMember(dest => dest.CreatedTime, opt => opt.MapFrom(src => src.CreatedTime))
 			.ReverseMap();
 
 		CreateMap<MoneyTransferData, MoneyTransferDataDto>().ReverseMap();

@@ -34,9 +34,9 @@ public class CheckoutService : ICheckoutService
 		checkout.ProductId = product.Id;
 		checkout.CompanyId = company.Id;
 		checkout.PersonalCompanyCategoryId = personalCompanyCategory.Id;
+		checkout.CreatedTime = DateTime.Now;
 
-
-		 _context.Checkouts.Update(checkout);
+		_context.Checkouts.Update(checkout);
 		await _context.SaveChangesAsync();
 
 		return _mapper.Map<CheckoutRequestDto>(checkout);
@@ -44,6 +44,7 @@ public class CheckoutService : ICheckoutService
 
 	public async Task<PaginatedListDto<CheckoutRequestDto>> GetAllCheckoutsByCompanyAsync(string companyId, PaginationRequest paginationRequest)
 	{
+		
 		var query = _context.Checkouts
 			.Include(c => c.Customer)
 			.Include(c => c.Product)
@@ -62,8 +63,10 @@ public class CheckoutService : ICheckoutService
 				Gain = c.Gain,
 				Expense = c.Expense,
 				Note = c.Note,
-				DateTime = c.DateTime
+				DateTime = c.DateTime,
+				CreatedTime = c.CreatedTime,
 			})
+            .OrderByDescending(c => c.CreatedTime)
 			.AsQueryable();
 
 		var totalItems = await query.CountAsync();
@@ -85,7 +88,7 @@ public class CheckoutService : ICheckoutService
 		var checkout = await _context.Checkouts
 			.Include(c => c.Product)
 			.ThenInclude(p => p.PersonalCompanyCategory)
-			.Include(c => c.Customer) 
+			.Include(c => c.Customer)
 			.FirstOrDefaultAsync(c => c.Id == id);
 
 		if (checkout == null)
@@ -129,6 +132,13 @@ public class CheckoutService : ICheckoutService
 			_context.Customers.Update(customer);
 		}
 
+		var dailySale = _context.DailySales.FirstOrDefault(ds => ds.Date == checkout.DateTime);
+		dailySale.SalesCount -= 1;
+		dailySale.TotalGain -= (double)checkout.Gain;
+		dailySale.TotalExpense -= (double)checkout.Expense;
+
+		_context.Update(dailySale);
+
 		_context.Checkouts.Remove(checkout);
 		await _context.SaveChangesAsync();
 
@@ -140,7 +150,7 @@ public class CheckoutService : ICheckoutService
 	{
 		var customer = await _context.Customers
 		.FirstOrDefaultAsync(c => c.Id == requestDto.CustomerId);
-		
+
 
 		if (customer == null)
 		{
@@ -151,10 +161,10 @@ public class CheckoutService : ICheckoutService
 			customer.Profit += (double)requestDto.Gain;
 			customer.Expense += (double)requestDto.Expense;
 			_context.Customers.Update(customer);
-			await _context.SaveChangesAsync();	
+			await _context.SaveChangesAsync();
 
 		}
-		
+
 
 		return (customer);
 	}
@@ -163,7 +173,7 @@ public class CheckoutService : ICheckoutService
 	private async Task<(Product, Company, PersonalCompanyCategory)> GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto)
 	{
 		var company = await _context.Companies.FirstOrDefaultAsync(cmp => cmp.Id == checkoutRequestDto.CompanyId);
-		
+
 		if (company == null)
 		{
 			throw new Exception();
@@ -260,7 +270,7 @@ public class CheckoutService : ICheckoutService
 
 		if (dailySale != null)
 		{
-			
+
 			dailySale.SalesCount += 1;
 			dailySale.TotalGain += (double)checkoutRequestDto.Gain;
 			dailySale.TotalExpense += (double)checkoutRequestDto.Expense;
@@ -269,7 +279,7 @@ public class CheckoutService : ICheckoutService
 		}
 		else
 		{
-		
+
 			dailySale = new DailySales
 			{
 				Id = Guid.NewGuid().ToString(),
@@ -277,7 +287,7 @@ public class CheckoutService : ICheckoutService
 				SalesCount = 1,
 				TotalGain = (double)checkoutRequestDto.Gain,
 				TotalExpense = (double)checkoutRequestDto.Expense,
-				PersonalCompanyCategoryId = personalCompanyCategory.Id 
+				PersonalCompanyCategoryId = personalCompanyCategory.Id
 			};
 
 			await _context.DailySales.AddAsync(dailySale);
@@ -292,7 +302,7 @@ public class CheckoutService : ICheckoutService
 
 
 
-	
+
 
 
 

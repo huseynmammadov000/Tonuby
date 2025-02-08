@@ -85,6 +85,7 @@ namespace TonubyExcellApp.Services.ProductServices
 			product.Id = Guid.NewGuid().ToString();
 
 			product.PersonalCompanyCategoryId = category.Id;
+			product.CreatedTime = DateTime.Now;
 
 			await _context.Products.AddAsync(product);
 			await _context.SaveChangesAsync();
@@ -103,7 +104,11 @@ namespace TonubyExcellApp.Services.ProductServices
 
 		public async Task<PaginatedListDto<ProductDto>> GetAllProductsPaginationAsync(PaginationRequest paginationRequest)
 		{
-			var query = _context.Products.Include(p => p.PersonalCompanyCategory).AsQueryable();
+			var query = _context.Products
+				.OrderByDescending(p=> p.CreatedTime)				
+				.Include(p => p.PersonalCompanyCategory)
+				.AsQueryable();
+
 			var totalItems = await query.CountAsync();
 			var products = await query
 		.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)

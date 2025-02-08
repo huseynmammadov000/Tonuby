@@ -62,6 +62,7 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 		var personalCompanyCategory = _mapper.Map<PersonalCompanyCategory>(personalCompanyCategoryDto);
 		personalCompanyCategory.Id = Guid.NewGuid().ToString();
 		personalCompanyCategory.CompanyId = company.Id;
+		personalCompanyCategory.CreatedTime = DateTime.Now;
 
 		await _context.PersonalCompanyCategories.AddAsync(personalCompanyCategory);
 		await _context.SaveChangesAsync();
@@ -210,17 +211,17 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 	public async Task<List<PersonalCompanyCategoryDto>> GetAllPersonalCompanyCategoriesAsync()
 	{
 		var personalCompanyCategories = await _context.PersonalCompanyCategories
-   .Select(pcc => new PersonalCompanyCategoryDto
-   {
-	   Id = pcc.Id,
-	   PersonalCompanyCategoryName = pcc.PersonalCompanyCategoryName,
-	   PersonalCompanyCategoryGain = pcc.PersonalCompanyCategoryGain,
-	   PersonalCompanyCategoryExpense = pcc.PersonalCompanyCategoryExpense,
-	   CompanyId = pcc.CompanyId,
-	   CompanyName = pcc.Company != null ? pcc.Company.CompanyName : null,
+	   .Select(pcc => new PersonalCompanyCategoryDto
+	   {
+		   Id = pcc.Id,
+		   PersonalCompanyCategoryName = pcc.PersonalCompanyCategoryName,
+		   PersonalCompanyCategoryGain = pcc.PersonalCompanyCategoryGain,
+		   PersonalCompanyCategoryExpense = pcc.PersonalCompanyCategoryExpense,
+		   CompanyId = pcc.CompanyId,
+		   CompanyName = pcc.Company != null ? pcc.Company.CompanyName : null,
 
-   })
-   .ToListAsync();
+	   })
+		.ToListAsync();
 
 		return personalCompanyCategories;
 	}
@@ -230,6 +231,7 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 		var query = _context.PersonalCompanyCategories
 			.Include(c => c.Company)
 		.Include(c => c.Products)
+		.OrderByDescending(c=> c.CreatedTime)
 		.AsQueryable();
 
 		var totalItems = await query.CountAsync();

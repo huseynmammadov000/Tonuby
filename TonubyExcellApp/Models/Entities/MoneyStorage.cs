@@ -5,7 +5,7 @@
 		public string StorageName { get; set; }
 
 		public double Amount { get; set; }
-		public string CompanyId { get; set; } // Şirket ile ilişkilendirme
+		public string CompanyId { get; set; } 
 		public virtual Company Company
 		{
 			get; set;
