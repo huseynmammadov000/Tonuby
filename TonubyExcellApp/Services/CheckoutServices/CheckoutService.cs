@@ -83,18 +83,21 @@ public class CheckoutService : ICheckoutService
 
 
 
-	public async Task<bool> DeleteCheckoutAsync(string id)
+	public async Task<bool> DeleteCheckoutAsync(string id,string personalCompanyCategoryId)
 	{
 		var checkout = await _context.Checkouts
+			.AsNoTracking()
 			.Include(c => c.Product)
-			.ThenInclude(p => p.PersonalCompanyCategory)
 			.Include(c => c.Customer)
 			.FirstOrDefaultAsync(c => c.Id == id);
 
 		if (checkout == null)
 			return false;
 
-		var category = checkout.Product?.PersonalCompanyCategory;
+		
+
+		var category = await _context.PersonalCompanyCategories.AsNoTracking().FirstOrDefaultAsync(pcc=> pcc.Id == personalCompanyCategoryId);
+
 		if (category != null)
 		{
 			category.PersonalCompanyCategoryGain -= checkout.Gain ?? 0;
@@ -108,7 +111,7 @@ public class CheckoutService : ICheckoutService
 			_context.PersonalCompanyCategories.Update(category);
 		}
 
-		var company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
+		var company = await _context.Companies.AsNoTracking().FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
 		if (company != null)
 		{
 			var tb = checkout.Gain - checkout.Expense;
@@ -132,7 +135,7 @@ public class CheckoutService : ICheckoutService
 			_context.Customers.Update(customer);
 		}
 
-		var dailySale = _context.DailySales.FirstOrDefault(ds => ds.Date == checkout.DateTime);
+		var dailySale = _context.DailySales.AsNoTracking().FirstOrDefault(ds => (ds.Date == checkout.DateTime && ds.PersonalCompanyCategoryId == personalCompanyCategoryId));
 		dailySale.SalesCount -= 1;
 		dailySale.TotalGain -= (double)checkout.Gain;
 		dailySale.TotalExpense -= (double)checkout.Expense;

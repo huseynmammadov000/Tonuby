@@ -145,7 +145,7 @@ public class CompanyService : ICompanyService
 		using var transaction = await _context.Database.BeginTransactionAsync();
 		try
 		{
-			var checkouts = await _context.Checkouts
+			var checkouts = await _context.Checkouts.AsNoTracking()
 				.Where(c => c.CompanyId == companyId)
 				.ToListAsync();
 
@@ -159,15 +159,23 @@ public class CompanyService : ICompanyService
 				{
 					customer.Profit -= (double)checkout.Gain;
 					customer.Expense -= (double)checkout.Expense;
+
+					var localEntity = _context.ChangeTracker.Entries<Customer>()
+											  .FirstOrDefault(e => e.Entity.Id == customer.Id);
+					if (localEntity != null)
+					{
+						_context.Entry(localEntity.Entity).State = EntityState.Detached;
+					}
+
+					_context.Customers.Update(customer);
 				}
 
-				_context.Customers.Update(customer);
 			}
 
 			_context.Checkouts.RemoveRange(checkouts);
 
 			
-			var company = await _context.Companies
+			var company = await _context.Companies.AsNoTracking()
 				.Include(c => c.PersonalCompanyCategories)
 					.ThenInclude(pcc => pcc.Products)
 				.FirstOrDefaultAsync(c => c.Id == companyId);

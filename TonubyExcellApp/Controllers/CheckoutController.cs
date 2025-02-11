@@ -35,10 +35,10 @@ namespace TonubyExcellApp.Controllers
 
 		
 
-		[HttpDelete("delete/{id}")]
-		public async Task<IActionResult> DeleteCheckout(string id)
+		[HttpDelete("delete/{id}/{personalCompanyCategoryId}")]
+		public async Task<IActionResult> DeleteCheckout(string id,string personalCompanyCategoryId)
 		{
-			var result = await _checkoutService.DeleteCheckoutAsync(id);
+			var result = await _checkoutService.DeleteCheckoutAsync(id,personalCompanyCategoryId);
 			if (!result)
 				return NotFound($"Checkout with ID {id} not found.");
 			return NoContent();

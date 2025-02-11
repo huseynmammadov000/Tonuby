@@ -9,7 +9,7 @@ public interface ICheckoutService
 {
 	Task<CheckoutRequestDto> CreateCheckoutAsync(CheckoutRequestDto requestDto);
 	Task<PaginatedListDto<CheckoutRequestDto>> GetAllCheckoutsByCompanyAsync(string companyId, PaginationRequest paginationRequest);
-	Task<bool> DeleteCheckoutAsync(string id);
+	Task<bool> DeleteCheckoutAsync(string id,string personalCompanyCategoryId);
 }
 
 
