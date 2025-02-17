@@ -87,9 +87,9 @@ namespace TonubyExcellApp.Controllers
 		}
 
 		[HttpGet("category/{categoryName}")]
-		public async Task<IActionResult> GetProductsByCategoryName(string categoryName)
+		public async Task<IActionResult> GetProductsByCategoryName(string categoryName,string companyId)
 		{
-			var products = await _productService.GetProductsByCategoryNameAsync(categoryName);
+			var products = await _productService.GetProductsByCategoryNameAsync(categoryName,companyId);
 
 			if (products == null || !products.Any())
 				return NotFound("No products found for the specified category.");

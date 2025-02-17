@@ -181,11 +181,12 @@ namespace TonubyExcellApp.Services.ProductServices
 			return updatedProductDto;
 		}
 
-		public async Task<List<ProductDto>> GetProductsByCategoryNameAsync(string categoryName)
+		public async Task<List<ProductDto>> GetProductsByCategoryNameAsync(string categoryName, string companyId)
 		{
+			var category = await _context.PersonalCompanyCategories.FirstOrDefaultAsync(pcc => pcc.CompanyId == companyId && pcc.PersonalCompanyCategoryName == categoryName);
 			var products = await _context.Products
 				.Include(p => p.PersonalCompanyCategory)
-				.Where(p => p.PersonalCompanyCategory.PersonalCompanyCategoryName == categoryName)
+				.Where(p => p.PersonalCompanyCategory.PersonalCompanyCategoryName == category.PersonalCompanyCategoryName && p.PersonalCompanyCategory.CompanyId == category.CompanyId)
 				.ToListAsync();
 
 			return _mapper.Map<List<ProductDto>>(products);

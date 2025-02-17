@@ -241,6 +241,12 @@ public class CheckoutService : ICheckoutService
 				pcc.PersonalCompanyCategoryName == checkoutRequestDto.PersonalCompanyCategoryName &&
 				pcc.CompanyId == company.Id);
 
+		//var existsPersonalCompanyCategoryName = await _context.PersonalCompanyCategories.FirstOrDefaultAsync(pcc => pcc.PersonalCompanyCategoryName == personalCompanyCategory.PersonalCompanyCategoryName);
+
+		//if (existsPersonalCompanyCategoryName != null) {
+		//	throw new Exception("Category Already Exists");
+		//}
+
 		if (personalCompanyCategory == null)
 		{
 			personalCompanyCategory = new PersonalCompanyCategory
