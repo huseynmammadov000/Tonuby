@@ -64,7 +64,7 @@ namespace TonubyExcellApp.Services.ProductServices
 		{
 			if (string.IsNullOrWhiteSpace(productDto.PersonalCompanyCategoryName))
 			{
-				throw new ArgumentException("Kategori adı boş ola bilmez.");
+				throw new ArgumentException("Kategoriya adı boş ola bilmez.");
 			}
 
 			var category = await _context.PersonalCompanyCategories.FirstOrDefaultAsync(c =>
@@ -72,13 +72,8 @@ namespace TonubyExcellApp.Services.ProductServices
 
 			if (category == null)
 			{
-				category = new PersonalCompanyCategory
-				{
-					Id = Guid.NewGuid().ToString(),
-					PersonalCompanyCategoryName = productDto.PersonalCompanyCategoryName
-				};
-				_context.PersonalCompanyCategories.Add(category);
-				await _context.SaveChangesAsync();
+
+				throw new Exception("");
 			}
 
 			var product = _mapper.Map<Product>(productDto);
