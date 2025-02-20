@@ -391,29 +391,29 @@ string id, UpdatePersonalCompanyCategoryDto personalCompanyCategoryDto)
 			.FirstOrDefaultAsync(c => c.Id == id);
 
 		if (category == null)
-			throw new KeyNotFoundException("Kategori tapılmadı.");
+			throw new KeyNotFoundException("Kategoriya tapılmadı.");
 
-		if (!string.IsNullOrWhiteSpace(personalCompanyCategoryDto.CompanyName))
-		{
-			var company = await _context.Companies
-				.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName && c.Id == personalCompanyCategoryDto.CompanyId);
+		//if (!string.IsNullOrWhiteSpace(personalCompanyCategoryDto.CompanyName))
+		//{
+		//	var company = await _context.Companies
+		//		.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName && c.Id == personalCompanyCategoryDto.CompanyId);
 
-			if (company == null)
-			{
-				company = new Company
-				{
-					Id = Guid.NewGuid().ToString(),
-					CompanyName = personalCompanyCategoryDto.CompanyName,
-					PersonalCompanyCategories = new List<PersonalCompanyCategory>()
-				};
+		//	if (company == null)
+		//	{
+		//		company = new Company
+		//		{
+		//			Id = Guid.NewGuid().ToString(),
+		//			CompanyName = personalCompanyCategoryDto.CompanyName,
+		//			PersonalCompanyCategories = new List<PersonalCompanyCategory>()
+		//		};
 
-				_context.Companies.Add(company);
-				await _context.SaveChangesAsync();
-			}
+		//		_context.Companies.Add(company);
+		//		await _context.SaveChangesAsync();
+		//	}
 
-			category.CompanyId = company.Id;
-			category.Company = company;
-		}
+		//	category.CompanyId = company.Id;
+		//	category.Company = company;
+		//}
 
 		category.PersonalCompanyCategoryName = personalCompanyCategoryDto.PersonalCompanyCategoryName
 			?? category.PersonalCompanyCategoryName;
