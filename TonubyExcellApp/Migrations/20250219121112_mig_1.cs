@@ -224,6 +224,7 @@ namespace TonubyExcellApp.Migrations
                     TotalGain = table.Column<double>(type: "float", nullable: false),
                     TotalExpense = table.Column<double>(type: "float", nullable: false),
                     PersonalCompanyCategoryId = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    CheckoutIds = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
@@ -313,6 +314,7 @@ namespace TonubyExcellApp.Migrations
                     Expense = table.Column<decimal>(type: "decimal(18,2)", nullable: true),
                     DateTime = table.Column<DateTime>(type: "datetime2", nullable: true),
                     Note = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    DailySalesId = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     UserId = table.Column<string>(type: "nvarchar(450)", nullable: true),
                     CreatedTime = table.Column<DateTime>(type: "datetime2", nullable: false),
                     UpdatedTime = table.Column<DateTime>(type: "datetime2", nullable: false)
@@ -331,7 +333,7 @@ namespace TonubyExcellApp.Migrations
                         column: x => x.CustomerId,
                         principalTable: "Customers",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
+                        onDelete: ReferentialAction.Cascade);
                     table.ForeignKey(
                         name: "FK_Checkouts_PersonalCompanyCategories_PersonalCompanyCategoryId",
                         column: x => x.PersonalCompanyCategoryId,

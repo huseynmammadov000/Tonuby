@@ -19,5 +19,7 @@
 		public DateTime? DateTime { get; set; }
 		public string? Note { get; set; }  //qeyd
 
+		public string? DailySalesId { get; set; }
+
 	}
 }

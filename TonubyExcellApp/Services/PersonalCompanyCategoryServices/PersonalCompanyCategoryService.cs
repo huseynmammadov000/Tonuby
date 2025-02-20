@@ -44,16 +44,16 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 	public async Task<PersonalCompanyCategoryDto> CreatePersonalCompanyCategoryAsync(PersonalCompanyCategoryDto personalCompanyCategoryDto)
 	{
 
-		var isCategoryExists = await _context.PersonalCompanyCategories
-			.AnyAsync(pcc =>
-				pcc.PersonalCompanyCategoryName == personalCompanyCategoryDto.PersonalCompanyCategoryName);
+		//var isCategoryExists = await _context.PersonalCompanyCategories
+		//	.AnyAsync(pcc =>
+		//		pcc.PersonalCompanyCategoryName == personalCompanyCategoryDto.PersonalCompanyCategoryName);
 
-		if (isCategoryExists)
-		{
-			throw new InvalidOperationException($"Category Name '{personalCompanyCategoryDto.PersonalCompanyCategoryName}' already exists.");
-		}
+		//if (isCategoryExists)
+		//{
+		//	throw new InvalidOperationException($"Category Name '{personalCompanyCategoryDto.PersonalCompanyCategoryName}' already exists.");
+		//}
 
-		var company = await _context.Companies.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName);
+		var company = await _context.Companies.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName && c.Id == personalCompanyCategoryDto.CompanyId);
 		if (company == null)
 		{
 			throw new InvalidOperationException($" '{personalCompanyCategoryDto.CompanyName}' not found.");
@@ -73,93 +73,218 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 
 
 
+	//public async Task<bool> DeletePersonalCompanyCategoryAsync(string id)
+	//{
+	//	using var transaction = await _context.Database.BeginTransactionAsync();
+	//	try
+	//	{
+	//		var products = await _context.Products
+	//			.Where(p => p.PersonalCompanyCategoryId == id)
+	//			.ToListAsync();
+
+
+	//		foreach (var product in products)
+	//		{
+	//			var checkouts = await _context.Checkouts
+	//				.Where(c => c.PersonalCompanyCategoryId == product.Id)
+	//				.ToListAsync();
+
+
+	//			foreach (var checkout in checkouts)
+	//			{
+	//				var customer = await _context.Customers
+	//				.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
+
+	//				if (customer != null)
+	//				{
+	//					customer.Profit -= (double)checkout.Gain;
+	//					customer.Expense -= (double)checkout.Expense;
+	//					_context.Customers.Update(customer);
+	//				}
+
+	//				if (!string.IsNullOrEmpty(checkout.CompanyId))
+	//				{
+	//					var company = _context.Companies.Local.FirstOrDefault(c => c.Id == checkout.CompanyId);
+
+	//					if (company == null)
+	//					{
+	//						company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
+	//					}
+
+	//					if (company != null)
+	//					{
+	//						company.TotalIncome -= (double)checkout.Gain;
+	//						company.TotalExpense -= (double)checkout.Expense;
+	//						company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
+
+	//						_context.Companies.Update(company);
+	//					}
+	//					var dailySale = _context.DailySales.AsNoTracking().FirstOrDefault(ds => (ds.Date == checkout.DateTime && ds.PersonalCompanyCategoryId == checkout.PersonalCompanyCategoryId));
+	//					dailySale.SalesCount -= 1;
+	//					dailySale.TotalGain -= (double)checkout.Gain;
+	//					dailySale.TotalExpense -= (double)checkout.Expense;
+
+	//					_context.Update(dailySale);
+	//				}
+	//			}
+
+	//			_context.Checkouts.RemoveRange(checkouts);
+
+
+	//		}
+
+	//		var category = await _context.PersonalCompanyCategories.FindAsync(id);
+	//		if (category != null)
+	//		{
+	//			var company = _context.Companies.Local.FirstOrDefault(c => c.Id == category.CompanyId);
+
+	//			if (company == null)
+	//			{
+	//				company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == category.CompanyId);
+	//			}
+
+	//			if (company != null)
+	//			{
+	//				company.TotalIncome -= (double)category.PersonalCompanyCategoryGain;
+	//				company.TotalExpense -= (double)category.PersonalCompanyCategoryExpense;
+	//				company.TotalBalance -= ((double)category.PersonalCompanyCategoryGain - (double)category.PersonalCompanyCategoryExpense);
+
+	//				_context.Companies.Update(company);
+	//			}
+
+	//			_context.PersonalCompanyCategories.Remove(category);
+	//		}
+
+	//		await _context.SaveChangesAsync();
+	//		await transaction.CommitAsync();
+
+	//		return true;
+	//	}
+	//	catch
+	//	{
+	//		await transaction.RollbackAsync();
+	//		throw;
+	//	}
+	//}
+
 	public async Task<bool> DeletePersonalCompanyCategoryAsync(string id)
 	{
 		using var transaction = await _context.Database.BeginTransactionAsync();
+
 		try
 		{
-			var products = await _context.Products
-				.Where(p => p.PersonalCompanyCategoryId == id)
-				.ToListAsync();
+			var pcc = await _context.PersonalCompanyCategories
+				.Include(pcc => pcc.Checkouts)
+				.FirstOrDefaultAsync(pcc => pcc.Id == id);
 
-			foreach (var product in products)
+		
+				
+
+			if (pcc == null)
 			{
-				var checkouts = await _context.Checkouts
-					.Where(c => c.ProductId == product.Id)
-					.ToListAsync();
-
-				foreach (var checkout in checkouts)
-				{
-					var customer = await _context.Customers
-					.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
-
-					if (customer != null)
-					{
-						customer.Profit -= (double)checkout.Gain;
-						customer.Expense -= (double)checkout.Expense;
-						_context.Customers.Update(customer);
-					}
-
-					if (!string.IsNullOrEmpty(checkout.CompanyId))
-					{
-						var company = _context.Companies.Local.FirstOrDefault(c => c.Id == checkout.CompanyId);
-
-						if (company == null)
-						{
-							company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
-						}
-
-						if (company != null)
-						{
-							company.TotalIncome -= (double)checkout.Gain;
-							company.TotalExpense -= (double)checkout.Expense;
-							company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
-
-							_context.Companies.Update(company);
-						}
-					}
-				}
-
-				_context.Checkouts.RemoveRange(checkouts);
-
-				_context.Products.Remove(product);
+				throw new Exception("PCC not found!");
 			}
+			var checkouts = pcc.Checkouts.ToList();
 
-			var category = await _context.PersonalCompanyCategories.FindAsync(id);
-			if (category != null)
+			if (checkouts.Any())
 			{
-				var company = _context.Companies.Local.FirstOrDefault(c => c.Id == category.CompanyId);
+				
+				double totalGain = (double)checkouts.Sum(c => c.Gain);
+				double totalExpense = (double)checkouts.Sum(c => c.Expense);
 
-				if (company == null)
-				{
-					company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == category.CompanyId);
-				}
+				
+
+
+				var company = await _context.Companies
+					.FirstOrDefaultAsync(c => c.Id == pcc.CompanyId);
 
 				if (company != null)
 				{
-					company.TotalIncome -= (double)category.PersonalCompanyCategoryGain;
-					company.TotalExpense -= (double)category.PersonalCompanyCategoryExpense;
-					company.TotalBalance -= ((double)category.PersonalCompanyCategoryGain - (double)category.PersonalCompanyCategoryExpense);
-
+					
+					company.TotalIncome -= totalGain;
+					company.TotalExpense -= totalExpense;
+					company.TotalBalance = company.TotalIncome - company.TotalExpense;
 					_context.Companies.Update(company);
 				}
 
-				_context.PersonalCompanyCategories.Remove(category);
+				
+				var groupedCheckouts = checkouts.GroupBy(c => new { c.DateTime, c.PersonalCompanyCategoryId });
+
+				foreach (var group in groupedCheckouts)
+				{
+					var checkoutList = group.ToList();
+					var date = group.Key.DateTime;
+					var categoryId = group.Key.PersonalCompanyCategoryId;
+
+					var dailySale = await _context.DailySales
+						.AsNoTracking() 
+						.FirstOrDefaultAsync(ds =>
+							ds.Date == date &&
+							ds.PersonalCompanyCategoryId == categoryId);
+
+					if (dailySale != null)
+					{
+						
+						dailySale.TotalGain -= (double)checkoutList.Sum(c => c.Gain);
+						dailySale.TotalExpense -= (double)checkoutList.Sum(c => c.Expense);
+						dailySale.SalesCount -= checkoutList.Count;
+
+						
+						if (dailySale.SalesCount <= 0)
+						{
+							_context.DailySales.Remove(dailySale);
+						}
+						else
+						{
+							_context.DailySales.Update(dailySale);
+						}
+					}
+				}
+				var customerIds = checkouts.Select(c => c.CustomerId).Distinct().ToList();
+				var customers = await _context.Customers.Where(c => customerIds.Contains(c.Id)).ToListAsync();
+
+				foreach (var customer in customers)
+				{
+					var customerCheckouts = checkouts.Where(c => c.CustomerId == customer.Id);
+					customer.Profit -= (double)customerCheckouts.Sum(c => c.Gain);
+					customer.Expense -= (double)customerCheckouts.Sum(c => c.Expense);
+
+					_context.Customers.Update(customer);
+				}
+
+
+				
+				_context.Checkouts.RemoveRange(checkouts);
+
+
+				var products = await _context.Products
+					.AsNoTracking()
+					.Where(p=> p.PersonalCompanyCategoryId == pcc.Id)
+					.ToListAsync();
+
+				_context.Products.RemoveRange(products);
+
+
+
 			}
 
-			await _context.SaveChangesAsync();
-			await transaction.CommitAsync();
 
+			_context.PersonalCompanyCategories.Remove(pcc);
+
+			
+			await _context.SaveChangesAsync();
+
+			
+			await transaction.CommitAsync();
 			return true;
 		}
-		catch
+		catch (Exception ex)
 		{
+
 			await transaction.RollbackAsync();
-			throw;
+			throw new Exception("Error deleting pcc: " + ex.Message);
 		}
 	}
-
-
 
 
 	public async Task<IEnumerable<CategorySummary>> GetCategorySummaryAsync(string companyId, DateTime startDate, DateTime endDate)
@@ -231,7 +356,7 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 		var query = _context.PersonalCompanyCategories
 			.Include(c => c.Company)
 		.Include(c => c.Products)
-		.OrderByDescending(c=> c.CreatedTime)
+		.OrderByDescending(c => c.CreatedTime)
 		.AsQueryable();
 
 		var totalItems = await query.CountAsync();
@@ -271,7 +396,7 @@ string id, UpdatePersonalCompanyCategoryDto personalCompanyCategoryDto)
 		if (!string.IsNullOrWhiteSpace(personalCompanyCategoryDto.CompanyName))
 		{
 			var company = await _context.Companies
-				.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName);
+				.FirstOrDefaultAsync(c => c.CompanyName == personalCompanyCategoryDto.CompanyName && c.Id == personalCompanyCategoryDto.CompanyId);
 
 			if (company == null)
 			{

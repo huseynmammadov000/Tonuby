@@ -13,7 +13,8 @@ namespace TonubyExcellApp.Services.ProductServices
 		Task<List<ProductDto>> GetAllProductsAsync();
 		Task<ProductDto> GetProductByIdAsync(string id);
 		Task<ProductDto> UpdateProductAsync(string id, ProductDto productDto);
-		Task<bool> DeleteProductAsync(string id);
+		//Task<bool> DeleteProductAsync(string id);
+		Task<bool> DeleteProductAsync(string productId);
 		Task<List<ProductDto>> GetProductsByCategoryNameAsync(string categoryName,string companyId);
 		Task<List<ProductSalesDto>> GetProductsByDateAsync(string companyId, DateTime startDate, DateTime endDate);
 	}

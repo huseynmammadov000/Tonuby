@@ -28,11 +28,12 @@ public class CheckoutService : ICheckoutService
 		await _context.Checkouts.AddAsync(checkout);
 		await _context.SaveChangesAsync();
 
-		var (product, company, personalCompanyCategory) = await GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(requestDto);
+		var (product, company, personalCompanyCategory,dailySaleId) = await GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(requestDto);
 
 
 		checkout.ProductId = product.Id;
 		checkout.CompanyId = company.Id;
+		checkout.DailySalesId = dailySaleId;
 		checkout.PersonalCompanyCategoryId = personalCompanyCategory.Id;
 		checkout.CreatedTime = DateTime.Now;
 
@@ -46,7 +47,6 @@ public class CheckoutService : ICheckoutService
 	{
 		
 		var query = _context.Checkouts
-			.Include(c => c.Customer)
 			.Include(c => c.Product)
 			.ThenInclude(p => p.PersonalCompanyCategory)
 			.Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId)
@@ -173,7 +173,7 @@ public class CheckoutService : ICheckoutService
 	}
 
 
-	private async Task<(Product, Company, PersonalCompanyCategory)> GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto)
+	private async Task<(Product, Company, PersonalCompanyCategory,string)> GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto)
 	{
 		var company = await _context.Companies.FirstOrDefaultAsync(cmp => cmp.Id == checkoutRequestDto.CompanyId);
 
@@ -190,11 +190,11 @@ public class CheckoutService : ICheckoutService
 		}
 
 		await _context.SaveChangesAsync();
-		var personalCompanyCategory = await GetOrAddPersonalCompanyCategoryAsync(checkoutRequestDto, company);
+		var (personalCompanyCategory,dailsaleId) = await GetOrAddPersonalCompanyCategoryAsync(checkoutRequestDto, company);
 
 		var product = await GetOrAddProductAsync(checkoutRequestDto, personalCompanyCategory.Id);
 
-		return (product, company, personalCompanyCategory);
+		return (product, company, personalCompanyCategory,dailsaleId);
 
 	}
 
@@ -210,7 +210,7 @@ public class CheckoutService : ICheckoutService
 
 		var product = await _context.Products
 			.Include(p => p.PersonalCompanyCategory)
-			.FirstOrDefaultAsync(p => p.Name == requestDto.ProductName);
+			.FirstOrDefaultAsync(p => p.Name == requestDto.ProductName && p.PersonalCompanyCategoryId == Id);
 
 		if (product == null)
 		{
@@ -233,7 +233,7 @@ public class CheckoutService : ICheckoutService
 
 
 
-	private async Task<PersonalCompanyCategory> GetOrAddPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto, Company company)
+	private async Task<(PersonalCompanyCategory,string dailSaleId)> GetOrAddPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto, Company company)
 	{
 		var personalCompanyCategory = await _context.PersonalCompanyCategories
 			.Include(pcc => pcc.DailySales)
@@ -305,7 +305,7 @@ public class CheckoutService : ICheckoutService
 		await _context.SaveChangesAsync();
 
 
-		return personalCompanyCategory;
+		return (personalCompanyCategory,dailySale.Id.ToString());
 	}
 
 

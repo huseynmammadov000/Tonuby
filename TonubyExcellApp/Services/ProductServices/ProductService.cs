@@ -64,11 +64,11 @@ namespace TonubyExcellApp.Services.ProductServices
 		{
 			if (string.IsNullOrWhiteSpace(productDto.PersonalCompanyCategoryName))
 			{
-				throw new ArgumentException("Kategori adı boş olamaz.");
+				throw new ArgumentException("Kategori adı boş ola bilmez.");
 			}
 
 			var category = await _context.PersonalCompanyCategories.FirstOrDefaultAsync(c =>
-				c.PersonalCompanyCategoryName == productDto.PersonalCompanyCategoryName);
+				c.PersonalCompanyCategoryName == productDto.PersonalCompanyCategoryName && c.Id == productDto.PersonalCompanyCategoryId);
 
 			if (category == null)
 			{
@@ -154,7 +154,7 @@ namespace TonubyExcellApp.Services.ProductServices
 			}
 
 			var category = await _context.PersonalCompanyCategories
-				.FirstOrDefaultAsync(c => c.PersonalCompanyCategoryName == productDto.PersonalCompanyCategoryName);
+				.FirstOrDefaultAsync(c => c.PersonalCompanyCategoryName == productDto.PersonalCompanyCategoryName && c.Id == productDto.PersonalCompanyCategoryId);
 
 			if (category == null)
 			{
@@ -191,58 +191,183 @@ namespace TonubyExcellApp.Services.ProductServices
 
 			return _mapper.Map<List<ProductDto>>(products);
 		}
-		public async Task<bool> DeleteProductAsync(string id)
+		//public async Task<bool> DeleteProductAsync(string id)
+		//{
+		//	using var transaction = await _context.Database.BeginTransactionAsync();
+		//	try
+		//	{
+		//		var checkouts = await _context.Checkouts
+		//			.Include(c=> c.Company)
+		//			.Where(c => c.ProductId == id)
+		//			.AsNoTracking()
+		//			.ToListAsync();
+
+		//		foreach (var checkout in checkouts)
+		//		{
+		//			var customer = await _context.Customers
+		//			.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
+
+		//			if (customer != null)
+		//			{
+		//				customer.Profit -= (double)checkout.Gain;
+		//				customer.Expense -= (double)checkout.Expense;
+		//				_context.Entry(customer).State = EntityState.Modified;
+
+		//				_context.Entry(customer).State = EntityState.Detached;
+		//			}
+		//			if (checkout.CompanyId != null)
+		//			{
+		//				var company = await _context.Companies
+
+		// .FindAsync(checkout.CompanyId);
+
+		//				if (company != null)
+		//				{
+		//					company.TotalIncome -= (double)checkout.Gain;
+		//					company.TotalExpense -= (double)checkout.Expense;
+		//					company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
+
+		//					// Güncelle
+		//					_context.Companies.Update(company);
+		//					_context.Entry(company).State = EntityState.Detached;
+		//				}
+		//			}
+
+
+
+		//		}
+		//		_context.Checkouts.RemoveRange(checkouts);
+
+		//		var product = await _context.Products.FindAsync(id);
+		//		if (product != null)
+		//		{
+		//			_context.Products.Remove(product);
+		//		}
+
+
+		//		await _context.SaveChangesAsync();
+		//		await transaction.CommitAsync();
+
+		//		return true;
+		//	}
+		//	catch
+		//	{
+		//		await transaction.RollbackAsync();
+		//		throw;
+		//	}
+		//}
+
+
+		public async Task<bool> DeleteProductAsync(string productId)
 		{
-			using var transaction = await _context.Database.BeginTransactionAsync();
-			try
+			using (var transaction = await _context.Database.BeginTransactionAsync())
 			{
-				var checkouts = await _context.Checkouts
-					.Include(c=> c.Company)
-					.Where(c => c.ProductId == id)
-					.ToListAsync();
-
-				foreach (var checkout in checkouts)
+				try
 				{
-					var customer = await _context.Customers
-					.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
+					
+					var product = await _context.Products
+						.Include(p => p.Checkouts) 
+						.FirstOrDefaultAsync(p => p.Id == productId);
 
-					if (customer != null)
+					if (product == null)
 					{
-						customer.Profit -= (double)checkout.Gain;
-						customer.Expense -= (double)checkout.Expense;
-						_context.Customers.Update(customer);
+						throw new Exception("Product not found!");
 					}
-					if (checkout.Company != null)
+
+					
+					var checkouts = product.Checkouts.ToList();
+
+					if (checkouts.Any())
 					{
 						
-						checkout.Company.TotalIncome -= (double)checkout.Gain;
-						checkout.Company.TotalExpense -= (double)checkout.Expense;
-						checkout.Company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
+						double totalGain = (double)checkouts.Sum(c => c.Gain);
+						double totalExpense = (double)checkouts.Sum(c => c.Expense);
 
-						_context.Companies.Update(checkout.Company);
+					
+						var pcc = await _context.PersonalCompanyCategories
+							.FirstOrDefaultAsync(c => c.Id == product.PersonalCompanyCategoryId);
+
+						var company = await _context.Companies
+							.FirstOrDefaultAsync(c => c.Id == pcc.CompanyId);
+
+						if (company != null)
+						{
+							
+							company.TotalIncome -= totalGain;
+							company.TotalExpense -= totalExpense;
+							company.TotalBalance = company.TotalIncome - company.TotalExpense;
+							_context.Companies.Update(company);
+						}
+
+						
+						var groupedCheckouts = checkouts.GroupBy(c => new { c.DateTime, c.PersonalCompanyCategoryId });
+
+						foreach (var group in groupedCheckouts)
+						{
+							var checkoutList = group.ToList();
+							var date = group.Key.DateTime;
+							var categoryId = group.Key.PersonalCompanyCategoryId;
+
+							var dailySale = await _context.DailySales
+								.AsNoTracking() 
+								.FirstOrDefaultAsync(ds =>
+									ds.Date == date &&
+									ds.PersonalCompanyCategoryId == categoryId);
+
+							if (dailySale != null)
+							{
+								
+								dailySale.TotalGain -= (double)checkoutList.Sum(c => c.Gain);
+								dailySale.TotalExpense -= (double)checkoutList.Sum(c => c.Expense);
+								dailySale.SalesCount -= checkoutList.Count;
+
+								
+								if (dailySale.SalesCount <= 0)
+								{
+									_context.DailySales.Remove(dailySale);
+								}
+								else
+								{
+									_context.DailySales.Update(dailySale);
+								}
+							}
+						}
+
+						var customerIds = checkouts.Select(c => c.CustomerId).Distinct().ToList();
+						var customers = await _context.Customers.Where(c => customerIds.Contains(c.Id)).ToListAsync();
+
+						foreach (var customer in customers)
+						{
+							var customerCheckouts = checkouts.Where(c => c.CustomerId == customer.Id);
+							customer.Profit -= (double)customerCheckouts.Sum(c => c.Gain);
+							customer.Expense -= (double)customerCheckouts.Sum(c => c.Expense);
+						
+							_context.Customers.Update(customer);
+						}
+
+						
+						_context.Checkouts.RemoveRange(checkouts);
+
 					}
-				}
-				_context.Checkouts.RemoveRange(checkouts);
 
-				var product = await _context.Products.FindAsync(id);
-				if (product != null)
-				{
+					
 					_context.Products.Remove(product);
+
+					
+					await _context.SaveChangesAsync();
+
+					
+					await transaction.CommitAsync();
+					return true;
 				}
-
-				
-				await _context.SaveChangesAsync();
-				await transaction.CommitAsync();
-
-				return true;
-			}
-			catch
-			{
-				await transaction.RollbackAsync();
-				throw;
+				catch (Exception ex)
+				{
+					await transaction.RollbackAsync();
+					throw new Exception("Error deleting product: " + ex.Message);
+				}
 			}
 		}
 
-	
+
 	}
 }

@@ -12,7 +12,7 @@ namespace TonubyExcellApp.Controllers
 {
 	[Route("api/[controller]")]
 	[ApiController]
-	[Authorize]
+	//[Authorize]
 	public class CompanyController : ControllerBase
 	{
 		private readonly ICompanyService _companyService;
@@ -28,7 +28,7 @@ namespace TonubyExcellApp.Controllers
 		{
 			if (companyDto == null || string.IsNullOrWhiteSpace(companyDto.CompanyName))
 			{
-				return BadRequest("Şirket ismi boş olamaz.");
+				return BadRequest("Şirket adi boş ola bilmez.");
 			}
 
 			var result = await _companyService.AddCompanyAsync(companyDto);

@@ -4,5 +4,6 @@
 	{
 		public string PersonalCompanyCategoryName { get; set; } 
 		public string CompanyName { get; set; } 
+		public string CompanyId { get; set; }
 	}
 }

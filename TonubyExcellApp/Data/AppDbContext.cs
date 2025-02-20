@@ -53,7 +53,7 @@ namespace TonubyExcellApp.Data
 				.HasOne(c => c.Customer)
 				.WithMany(cu => cu.Checkouts)
 				.HasForeignKey(c => c.CustomerId)
-				.OnDelete(DeleteBehavior.Restrict); 
+				.OnDelete(DeleteBehavior.Cascade); 
 
 			// CategoryCompany -> DailySales: One-to-Many
 			modelBuilder.Entity<PersonalCompanyCategory>()

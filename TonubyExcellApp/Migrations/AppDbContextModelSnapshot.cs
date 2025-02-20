@@ -40,6 +40,9 @@ namespace TonubyExcellApp.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
+                    b.Property<string>("DailySalesId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime?>("DateTime")
                         .HasColumnType("datetime2");
 
@@ -169,6 +172,10 @@ namespace TonubyExcellApp.Migrations
                 {
                     b.Property<string>("Id")
                         .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("CheckoutIds")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime2");
@@ -521,7 +528,7 @@ namespace TonubyExcellApp.Migrations
                     b.HasOne("TonubyExcellApp.Models.Entities.Customer", "Customer")
                         .WithMany("Checkouts")
                         .HasForeignKey("CustomerId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("TonubyExcellApp.Models.Entities.PersonalCompanyCategory", null)
