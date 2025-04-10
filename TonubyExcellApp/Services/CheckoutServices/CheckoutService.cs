@@ -28,7 +28,7 @@ public class CheckoutService : ICheckoutService
 		await _context.Checkouts.AddAsync(checkout);
 		await _context.SaveChangesAsync();
 
-		var (product, company, personalCompanyCategory,dailySaleId) = await GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(requestDto);
+		var (product, company, personalCompanyCategory, dailySaleId) = await GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(requestDto);
 
 
 		checkout.ProductId = product.Id;
@@ -43,13 +43,48 @@ public class CheckoutService : ICheckoutService
 		return _mapper.Map<CheckoutRequestDto>(checkout);
 	}
 
-	public async Task<PaginatedListDto<CheckoutRequestDto>> GetAllCheckoutsByCompanyAsync(string companyId, PaginationRequest paginationRequest)
+
+	public async Task<PaginatedListDto<CheckoutRequestDto>> GetAllCheckoutsByCompanyAsync(
+		string companyId,
+		PaginationRequest paginationRequest,
+		string customerName = null,
+		string categoryName = null,
+		string productName = null,
+		string search = "all")
 	{
-		
 		var query = _context.Checkouts
 			.Include(c => c.Product)
 			.ThenInclude(p => p.PersonalCompanyCategory)
+			.Include(c => c.Customer)
 			.Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId)
+			.AsQueryable();
+
+		// "null" ve "all" değerlerini filtre dışında bırak
+		customerName = (customerName?.ToLower() == "null" || customerName?.ToLower() == "all") ? null : customerName;
+		categoryName = (categoryName?.ToLower() == "null" || categoryName?.ToLower() == "all") ? null : categoryName;
+		productName = (productName?.ToLower() == "null" || productName?.ToLower() == "all") ? null : productName;
+		search = (search?.ToLower() == "null" || search?.ToLower() == "all") ? null : search;
+
+		// Filtreler
+		if (!string.IsNullOrWhiteSpace(customerName))
+			query = query.Where(c => c.Customer.CompanyName.Contains(customerName));
+
+		if (!string.IsNullOrWhiteSpace(categoryName))
+			query = query.Where(c => c.Product.PersonalCompanyCategory.PersonalCompanyCategoryName.Contains(categoryName));
+
+		if (!string.IsNullOrWhiteSpace(productName))
+			query = query.Where(c => c.Product.Name.Contains(productName));
+
+		if (!string.IsNullOrWhiteSpace(search))
+		{
+			query = query.Where(c =>
+				c.Customer.CompanyName.Contains(search) ||
+				c.Product.PersonalCompanyCategory.PersonalCompanyCategoryName.Contains(search) ||
+				c.Product.Name.Contains(search));
+		}
+
+		// DTO'ya projeksiyon
+		var projectedQuery = query
 			.Select(c => new CheckoutRequestDto
 			{
 				Id = c.Id,
@@ -66,12 +101,11 @@ public class CheckoutService : ICheckoutService
 				DateTime = c.DateTime,
 				CreatedTime = c.CreatedTime,
 			})
-            .OrderByDescending(c => c.CreatedTime)
-			.AsQueryable();
+			.OrderByDescending(c => c.CreatedTime);
 
-		var totalItems = await query.CountAsync();
+		var totalItems = await projectedQuery.CountAsync();
 
-		var checkouts = await query
+		var checkouts = await projectedQuery
 			.Skip((paginationRequest.Page - 1) * paginationRequest.PageSize)
 			.Take(paginationRequest.PageSize)
 			.ToListAsync();
@@ -83,7 +117,8 @@ public class CheckoutService : ICheckoutService
 
 
 
-	public async Task<bool> DeleteCheckoutAsync(string id,string personalCompanyCategoryId)
+
+	public async Task<bool> DeleteCheckoutAsync(string id, string personalCompanyCategoryId)
 	{
 		var checkout = await _context.Checkouts
 			.AsNoTracking()
@@ -94,9 +129,9 @@ public class CheckoutService : ICheckoutService
 		if (checkout == null)
 			return false;
 
-		
 
-		var category = await _context.PersonalCompanyCategories.AsNoTracking().FirstOrDefaultAsync(pcc=> pcc.Id == personalCompanyCategoryId);
+
+		var category = await _context.PersonalCompanyCategories.AsNoTracking().FirstOrDefaultAsync(pcc => pcc.Id == personalCompanyCategoryId);
 
 		if (category != null)
 		{
@@ -173,7 +208,7 @@ public class CheckoutService : ICheckoutService
 	}
 
 
-	private async Task<(Product, Company, PersonalCompanyCategory,string)> GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto)
+	private async Task<(Product, Company, PersonalCompanyCategory, string)> GetOrAddProductAndCompanyAndPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto)
 	{
 		var company = await _context.Companies.FirstOrDefaultAsync(cmp => cmp.Id == checkoutRequestDto.CompanyId);
 
@@ -190,11 +225,11 @@ public class CheckoutService : ICheckoutService
 		}
 
 		await _context.SaveChangesAsync();
-		var (personalCompanyCategory,dailsaleId) = await GetOrAddPersonalCompanyCategoryAsync(checkoutRequestDto, company);
+		var (personalCompanyCategory, dailsaleId) = await GetOrAddPersonalCompanyCategoryAsync(checkoutRequestDto, company);
 
 		var product = await GetOrAddProductAsync(checkoutRequestDto, personalCompanyCategory.Id);
 
-		return (product, company, personalCompanyCategory,dailsaleId);
+		return (product, company, personalCompanyCategory, dailsaleId);
 
 	}
 
@@ -233,7 +268,7 @@ public class CheckoutService : ICheckoutService
 
 
 
-	private async Task<(PersonalCompanyCategory,string dailSaleId)> GetOrAddPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto, Company company)
+	private async Task<(PersonalCompanyCategory, string dailSaleId)> GetOrAddPersonalCompanyCategoryAsync(CheckoutRequestDto checkoutRequestDto, Company company)
 	{
 		var personalCompanyCategory = await _context.PersonalCompanyCategories
 			.Include(pcc => pcc.DailySales)
@@ -305,7 +340,7 @@ public class CheckoutService : ICheckoutService
 		await _context.SaveChangesAsync();
 
 
-		return (personalCompanyCategory,dailySale.Id.ToString());
+		return (personalCompanyCategory, dailySale.Id.ToString());
 	}
 
 

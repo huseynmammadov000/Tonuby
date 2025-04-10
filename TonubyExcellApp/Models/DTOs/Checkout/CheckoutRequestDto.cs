@@ -9,6 +9,8 @@
 		public string? PersonalCompanyCategoryId { get; set; } 
 		public string? PersonalCompanyCategoryName { get; set; }
 
+		public string? TransactionId { get; set; } = null;
+
 
 		public string? CustomerId { get; set; } 
 		public string? CustomerCompanyName { get; set; }

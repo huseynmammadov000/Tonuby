@@ -76,6 +76,11 @@ public class CompanyService : ICompanyService
 			TotalBalance = company.TotalBalance,
 			TotalExpense = company.TotalExpense,
 			TotalIncome = company.TotalIncome,
+			TotalPayable = company.TotalPayable,
+			TotalReceivable = company.TotalReceivable,
+			TotalPayableReceivable = company.TotalReceivable - company.TotalPayable,
+			
+
 			PersonalCompanyCategoryNames = company.PersonalCompanyCategories
 				?.Select(cc => cc.PersonalCompanyCategoryName)
 				.ToList()
@@ -174,7 +179,12 @@ public class CompanyService : ICompanyService
 
 			_context.Checkouts.RemoveRange(checkouts);
 
-			
+			var debtTransactions = await _context.Transactions.AsNoTracking()
+				.Where(c => c.CompanyId == companyId)
+				.ToListAsync();
+
+			_context.Transactions.RemoveRange(debtTransactions);
+
 			var company = await _context.Companies.AsNoTracking()
 				.Include(c => c.PersonalCompanyCategories)
 					.ThenInclude(pcc => pcc.Products)

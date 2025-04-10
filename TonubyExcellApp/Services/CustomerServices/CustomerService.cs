@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.Design;
 using TonubyExcellApp.Data;
 using TonubyExcellApp.Models.DTOs.CommonDTOs;
 using TonubyExcellApp.Models.DTOs.Customer;
@@ -220,7 +221,12 @@ public class CustomerService : ICustomerService
 				_context.Checkouts.RemoveRange(checkouts);
 			}
 
-			
+			var debtTransactions = await _context.Transactions.AsNoTracking()
+			.Where(c => c.CustomerId == id)
+			.ToListAsync();
+
+			_context.Transactions.RemoveRange(debtTransactions);
+
 			var meetings = await _context.Meetings
 				.Where(m => m.CustomerId == id)
 				.ToListAsync();

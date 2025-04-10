@@ -23,6 +23,7 @@ namespace TonubyExcellApp.Data
 		public DbSet<MoneyStorage> MoneyStorages { get; set; }
 		public DbSet<MoneyTransferData> MoneyTransferDatas { get; set; }
 
+		public DbSet<Transaction> Transactions { get; set; }
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
 			// PersonalCompanyCategory -> Company: One-to-Many
@@ -71,12 +72,13 @@ namespace TonubyExcellApp.Data
 				.HasForeignKey(c => c.CompanyId)
 				.OnDelete(DeleteBehavior.Restrict);
 
+
 			// PersonalCompanyCategory -> Checkout: One-to-Many
 			//modelBuilder.Entity<Checkout>()
-		 //  .HasOne(c => c.PersonalCompanyCategory)
-		 //  .WithMany(pcc => pcc.Checkouts)
-		 //  .HasForeignKey(c => c.PersonalCompanyCategoryId)
-		 //  .OnDelete(DeleteBehavior.Cascade);
+			//  .HasOne(c => c.PersonalCompanyCategory)
+			//  .WithMany(pcc => pcc.Checkouts)
+			//  .HasForeignKey(c => c.PersonalCompanyCategoryId)
+			//  .OnDelete(DeleteBehavior.Cascade);
 
 			modelBuilder.Entity<Product>()
 	   .HasOne(p => p.PersonalCompanyCategory)

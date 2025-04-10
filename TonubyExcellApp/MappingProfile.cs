@@ -7,6 +7,7 @@ using TonubyExcellApp.Models.DTOs.MoneyStorage;
 using TonubyExcellApp.Models.DTOs.MoneyTransferData;
 using TonubyExcellApp.Models.DTOs.PersonalCompanyCategory;
 using TonubyExcellApp.Models.DTOs.Product;
+using TonubyExcellApp.Models.DTOs.Transaction;
 using TonubyExcellApp.Models.Entities;
 using TonubyExcellApp.Models.Enums;
 
@@ -46,6 +47,22 @@ public class MappingProfile : Profile
 				   .ForMember(dest => dest.Note, opt => opt.MapFrom(src => src.Note))
 				   .ForMember(dest => dest.DateTime, opt => opt.MapFrom(src => src.DateTime));
 
+		CreateMap<Transaction, TransactionRequestDto>()
+			   .ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+			   .ForMember(dest => dest.CompanyId, opt => opt.MapFrom(src => src.CompanyId))
+			   .ForMember(dest => dest.PersonalCompanyCategoryId, opt => opt.MapFrom(src => src.PersonalCompanyCategoryId))
+			   .ForMember(dest => dest.CustomerId, opt => opt.MapFrom(src => src.CustomerId))
+
+			   .ForMember(dest => dest.CustomerCompanyName, opt => opt.MapFrom(src => src.CustomerCompanyName))
+				.ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+				   .ForMember(dest => dest.ProductName, opt => opt.MapFrom(src => src.Product.Name))
+			   .ForMember(dest => dest.Receivable, opt => opt.MapFrom(src => src.Receivable))
+			   .ForMember(dest => dest.Payable, opt => opt.MapFrom(src => src.Payable))
+			   .ForMember(dest => dest.isPaid, opt => opt.MapFrom(src => src.isPaid))
+			   .ForMember(dest => dest.Note, opt => opt.MapFrom(src => src.Note))
+			   .ForMember(dest => dest.DateTime, opt => opt.MapFrom(src => src.DateTime));
+
+
 		CreateMap<CheckoutRequestDto, Checkout>()
 	.ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
 	.ForMember(dest => dest.CompanyId, opt => opt.MapFrom(src => src.CompanyId))
@@ -57,6 +74,23 @@ public class MappingProfile : Profile
 	.ForMember(dest => dest.Expense, opt => opt.MapFrom(src => src.Expense ?? 0))
 	.ForMember(dest => dest.Note, opt => opt.MapFrom(src => src.Note))
 	.ForMember(dest => dest.DateTime, opt => opt.MapFrom(src => src.DateTime));
+
+		CreateMap<TransactionRequestDto, Transaction>()
+.ForMember(dest => dest.Id, opt => opt.MapFrom(src => src.Id))
+.ForMember(dest => dest.CompanyId, opt => opt.MapFrom(src => src.CompanyId))
+.ForMember(dest => dest.CustomerId, opt => opt.MapFrom(src => src.CustomerId))
+.ForMember(dest => dest.CustomerCompanyName, opt => opt.MapFrom(src => src.CustomerCompanyName))
+.ForMember(dest => dest.ProductId, opt => opt.MapFrom(src => src.ProductId))
+.ForMember(dest => dest.PersonalCompanyCategoryId, opt => opt.MapFrom(src => src.PersonalCompanyCategoryId))
+.ForMember(dest => dest.Receivable, opt => opt.MapFrom(src => src.Receivable ?? 0))
+.ForMember(dest => dest.Payable, opt => opt.MapFrom(src => src.Payable ?? 0))
+.ForMember(dest => dest.isPaid, opt => opt.MapFrom(src => src.isPaid))
+.ForMember(dest => dest.Note, opt => opt.MapFrom(src => src.Note))
+.ForMember(dest => dest.DateTime, opt => opt.MapFrom(src => src.DateTime));
+
+
+
+
 		CreateMap<MoneyStorage, MoneyStorageDto>().ReverseMap();
 
 

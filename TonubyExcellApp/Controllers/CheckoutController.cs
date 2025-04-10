@@ -27,9 +27,9 @@ namespace TonubyExcellApp.Controllers
 
 
 		[HttpGet("get-all-checkouts")]
-		public async Task<ActionResult<PaginatedListDto<CheckoutRequestDto>>> GetAllCheckouts([FromQuery] string companyId, PaginationRequest paginationRequest)
+		public async Task<ActionResult<PaginatedListDto<CheckoutRequestDto>>> GetAllCheckouts([FromQuery] string companyId, [FromQuery] PaginationRequest paginationRequest, [FromQuery] string customerName, [FromQuery] string categoryName, [FromQuery] string productName, [FromQuery] string search)
 		{
-			var checkouts = await _checkoutService.GetAllCheckoutsByCompanyAsync(companyId,paginationRequest);
+			var checkouts = await _checkoutService.GetAllCheckoutsByCompanyAsync(companyId,paginationRequest,customerName,categoryName,productName,search);
 			return Ok(checkouts);
 		}
 

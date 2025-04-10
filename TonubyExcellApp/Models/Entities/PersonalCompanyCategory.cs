@@ -5,6 +5,11 @@
 		public string PersonalCompanyCategoryName { get; set; }
 		public decimal? PersonalCompanyCategoryGain { get; set; } = 0;
 		public decimal? PersonalCompanyCategoryExpense { get; set; } = 0;
+
+		public double? PersonalCompanyCategoryReceiveable { get; set; } = 0;
+		public double? PersonalCompanyCategoryPayable { get; set; } = 0;
+
+
 		public string? CompanyId { get; set; }
 		public  Company? Company { get; set; }
 		public ICollection<Product> Products { get; set; } = new List<Product>();

@@ -96,5 +96,17 @@ namespace TonubyExcellApp.Controllers
 
 			return Ok(products);
 		}
+
+
+		[HttpGet("company/{companyId}")]
+		public async Task<IActionResult> GetProductsByCompanyId(string companyId)
+		{
+			var products = await _productService.GetProductsByCompanyId(companyId);
+
+			if (products == null || !products.Any())
+				return NotFound("No products found for the specified category.");
+
+			return Ok(products);
+		}
 	}
 }

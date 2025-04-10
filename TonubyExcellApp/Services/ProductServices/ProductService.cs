@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.Design;
 using TonubyExcellApp.Data;
 using TonubyExcellApp.Models.DTOs.Customer;
 using TonubyExcellApp.Models.DTOs.Pagination;
@@ -21,16 +22,16 @@ namespace TonubyExcellApp.Services.ProductServices
 
 		public async Task<List<ProductSalesDto>> GetProductSalesReportAsync(int year, int month, int topN)
 		{
-			var startDate = new DateTime(year, month, 1); 
-			var endDate = startDate.AddMonths(1).AddDays(-1); 
+			var startDate = new DateTime(year, month, 1);
+			var endDate = startDate.AddMonths(1).AddDays(-1);
 
 			var salesReport = await _context.Checkouts
-				.Where(c => c.DateTime >= startDate && c.DateTime <= endDate) 
-				.GroupBy(c => c.Product.Name) 
+				.Where(c => c.DateTime >= startDate && c.DateTime <= endDate)
+				.GroupBy(c => c.Product.Name)
 				.Select(group => new ProductSalesDto
 				{
-					ProductName = group.Key, 
-					SalesCount = group.Count() 
+					ProductName = group.Key,
+					SalesCount = group.Count()
 				})
 				.OrderByDescending(p => p.SalesCount)
 				.Take(topN)
@@ -44,11 +45,13 @@ namespace TonubyExcellApp.Services.ProductServices
 			var salesReport = await _context.Checkouts
 				.Where(c => c.DateTime >= startDate && c.DateTime <= endDate)
 				.Where(c => c.Product.PersonalCompanyCategory.CompanyId == companyId)
-				.GroupBy(c => new { c.Product.Name, c.Product.PersonalCompanyCategoryId }) 
+				.Where(c => c.Product.IsTransaction == false)
+				.GroupBy(c => new { c.Product.Name, c.Product.PersonalCompanyCategoryId })
+
 				.Select(group => new ProductSalesDto
 				{
-					ProductName = group.Key.Name,  
-					ProductCategoryId = group.Key.PersonalCompanyCategoryId, 
+					ProductName = group.Key.Name,
+					ProductCategoryId = group.Key.PersonalCompanyCategoryId,
 					SalesCount = group.Count(),
 					TotalGain = (double)group.Sum(p => p.Gain),
 					TotalExpense = (double)group.Sum(p => p.Expense),
@@ -100,7 +103,7 @@ namespace TonubyExcellApp.Services.ProductServices
 		public async Task<PaginatedListDto<ProductDto>> GetAllProductsPaginationAsync(PaginationRequest paginationRequest)
 		{
 			var query = _context.Products
-				.OrderByDescending(p=> p.CreatedTime)				
+				.OrderByDescending(p => p.CreatedTime)
 				.Include(p => p.PersonalCompanyCategory)
 				.AsQueryable();
 
@@ -130,7 +133,7 @@ namespace TonubyExcellApp.Services.ProductServices
 		public async Task<ProductDto> GetProductByIdAsync(string id)
 		{
 			var product = await _context.Products
-				.Include(p => p.PersonalCompanyCategory) 
+				.Include(p => p.PersonalCompanyCategory)
 				.FirstOrDefaultAsync(p => p.Id == id);
 
 			if (product == null) return null;
@@ -160,15 +163,15 @@ namespace TonubyExcellApp.Services.ProductServices
 				};
 
 				await _context.PersonalCompanyCategories.AddAsync(category);
-				await _context.SaveChangesAsync(); 
+				await _context.SaveChangesAsync();
 			}
 
 			product.Name = productDto.Name;
-			product.PersonalCompanyCategoryId = category.Id; 
+			product.PersonalCompanyCategoryId = category.Id;
 
-			_context.Products.Update(product); 
+			_context.Products.Update(product);
 
-			await _context.SaveChangesAsync(); 
+			await _context.SaveChangesAsync();
 
 			var updatedProductDto = _mapper.Map<ProductDto>(product);
 			updatedProductDto.PersonalCompanyCategoryName = category.PersonalCompanyCategoryName;
@@ -186,71 +189,7 @@ namespace TonubyExcellApp.Services.ProductServices
 
 			return _mapper.Map<List<ProductDto>>(products);
 		}
-		//public async Task<bool> DeleteProductAsync(string id)
-		//{
-		//	using var transaction = await _context.Database.BeginTransactionAsync();
-		//	try
-		//	{
-		//		var checkouts = await _context.Checkouts
-		//			.Include(c=> c.Company)
-		//			.Where(c => c.ProductId == id)
-		//			.AsNoTracking()
-		//			.ToListAsync();
-
-		//		foreach (var checkout in checkouts)
-		//		{
-		//			var customer = await _context.Customers
-		//			.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
-
-		//			if (customer != null)
-		//			{
-		//				customer.Profit -= (double)checkout.Gain;
-		//				customer.Expense -= (double)checkout.Expense;
-		//				_context.Entry(customer).State = EntityState.Modified;
-
-		//				_context.Entry(customer).State = EntityState.Detached;
-		//			}
-		//			if (checkout.CompanyId != null)
-		//			{
-		//				var company = await _context.Companies
-
-		// .FindAsync(checkout.CompanyId);
-
-		//				if (company != null)
-		//				{
-		//					company.TotalIncome -= (double)checkout.Gain;
-		//					company.TotalExpense -= (double)checkout.Expense;
-		//					company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
-
-		//					// Güncelle
-		//					_context.Companies.Update(company);
-		//					_context.Entry(company).State = EntityState.Detached;
-		//				}
-		//			}
-
-
-
-		//		}
-		//		_context.Checkouts.RemoveRange(checkouts);
-
-		//		var product = await _context.Products.FindAsync(id);
-		//		if (product != null)
-		//		{
-		//			_context.Products.Remove(product);
-		//		}
-
-
-		//		await _context.SaveChangesAsync();
-		//		await transaction.CommitAsync();
-
-		//		return true;
-		//	}
-		//	catch
-		//	{
-		//		await transaction.RollbackAsync();
-		//		throw;
-		//	}
-		//}
+	
 
 
 		public async Task<bool> DeleteProductAsync(string productId)
@@ -259,9 +198,9 @@ namespace TonubyExcellApp.Services.ProductServices
 			{
 				try
 				{
-					
+
 					var product = await _context.Products
-						.Include(p => p.Checkouts) 
+						.Include(p => p.Checkouts)
 						.FirstOrDefaultAsync(p => p.Id == productId);
 
 					if (product == null)
@@ -269,16 +208,16 @@ namespace TonubyExcellApp.Services.ProductServices
 						throw new Exception("Product not found!");
 					}
 
-					
+
 					var checkouts = product.Checkouts.ToList();
 
 					if (checkouts.Any())
 					{
-						
+
 						double totalGain = (double)checkouts.Sum(c => c.Gain);
 						double totalExpense = (double)checkouts.Sum(c => c.Expense);
 
-					
+
 						var pcc = await _context.PersonalCompanyCategories
 							.FirstOrDefaultAsync(c => c.Id == product.PersonalCompanyCategoryId);
 
@@ -287,14 +226,14 @@ namespace TonubyExcellApp.Services.ProductServices
 
 						if (company != null)
 						{
-							
+
 							company.TotalIncome -= totalGain;
 							company.TotalExpense -= totalExpense;
 							company.TotalBalance = company.TotalIncome - company.TotalExpense;
 							_context.Companies.Update(company);
 						}
 
-						
+
 						var groupedCheckouts = checkouts.GroupBy(c => new { c.DateTime, c.PersonalCompanyCategoryId });
 
 						foreach (var group in groupedCheckouts)
@@ -304,19 +243,19 @@ namespace TonubyExcellApp.Services.ProductServices
 							var categoryId = group.Key.PersonalCompanyCategoryId;
 
 							var dailySale = await _context.DailySales
-								.AsNoTracking() 
+								.AsNoTracking()
 								.FirstOrDefaultAsync(ds =>
 									ds.Date == date &&
 									ds.PersonalCompanyCategoryId == categoryId);
 
 							if (dailySale != null)
 							{
-								
+
 								dailySale.TotalGain -= (double)checkoutList.Sum(c => c.Gain);
 								dailySale.TotalExpense -= (double)checkoutList.Sum(c => c.Expense);
 								dailySale.SalesCount -= checkoutList.Count;
 
-								
+
 								if (dailySale.SalesCount <= 0)
 								{
 									_context.DailySales.Remove(dailySale);
@@ -336,22 +275,28 @@ namespace TonubyExcellApp.Services.ProductServices
 							var customerCheckouts = checkouts.Where(c => c.CustomerId == customer.Id);
 							customer.Profit -= (double)customerCheckouts.Sum(c => c.Gain);
 							customer.Expense -= (double)customerCheckouts.Sum(c => c.Expense);
-						
+
 							_context.Customers.Update(customer);
 						}
 
-						
+
 						_context.Checkouts.RemoveRange(checkouts);
 
 					}
 
-					
+					var debtTransactions = await _context.Transactions.AsNoTracking()
+					.Where(c => c.ProductId == productId)
+					.ToListAsync();
+
+					_context.Transactions.RemoveRange(debtTransactions);
+
 					_context.Products.Remove(product);
 
-					
+
+
 					await _context.SaveChangesAsync();
 
-					
+
 					await transaction.CommitAsync();
 					return true;
 				}
@@ -363,6 +308,13 @@ namespace TonubyExcellApp.Services.ProductServices
 			}
 		}
 
+		public async Task<List<ProductDto>> GetProductsByCompanyId(string companyId)
+		{
+			var products = await _context.Products
+				.Where(p => p.PersonalCompanyCategory.CompanyId == companyId)
+				.ToListAsync();
 
+			return _mapper.Map<List<ProductDto>>(products);
+		}
 	}
 }

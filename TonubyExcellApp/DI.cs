@@ -17,6 +17,7 @@ using TonubyExcellApp.Services.Password;
 using TonubyExcellApp.Services.PersonalCompanyCategoryServices;
 using TonubyExcellApp.Services.ProductServices;
 using TonubyExcellApp.Services.PushNotificationServices;
+using TonubyExcellApp.Services.Transaction;
 using TonubyExcellApp.Services.UserServices;
 
 namespace TonubyExcellApp;
@@ -70,6 +71,7 @@ public static class DI
 		services.AddScoped<IPushNotificationService,PushNotificationService>();
 		services.AddScoped<IHomeService,HomeService>();
 		services.AddScoped<IPersonalCompanyCategoryService,PersonalCompanyCategoryService>();
+		services.AddScoped<ITransactionService, TransactionService>();
 
 
 		services.AddScoped<PushNotificationJob>();
@@ -118,7 +120,7 @@ public static class DI
 			options.AddDefaultPolicy(builder =>
 			{
 				builder.SetIsOriginAllowedToAllowWildcardSubdomains()
-                       .WithOrigins("http://localhost:5173", "http://localhost:5175", "https://tonubycrm.net")
+                       .WithOrigins("http://localhost:5173", "http://localhost:5175", "http://localhost:5174", "https://tonubycrm.net")
                        .AllowAnyHeader()
 					   .AllowAnyMethod()
 					   .AllowCredentials();

@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.Design;
 using TonubyExcellApp.Data;
 using TonubyExcellApp.Models.DTOs.Category;
 using TonubyExcellApp.Models.DTOs.Company;
@@ -73,99 +74,7 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 
 
 
-	//public async Task<bool> DeletePersonalCompanyCategoryAsync(string id)
-	//{
-	//	using var transaction = await _context.Database.BeginTransactionAsync();
-	//	try
-	//	{
-	//		var products = await _context.Products
-	//			.Where(p => p.PersonalCompanyCategoryId == id)
-	//			.ToListAsync();
-
-
-	//		foreach (var product in products)
-	//		{
-	//			var checkouts = await _context.Checkouts
-	//				.Where(c => c.PersonalCompanyCategoryId == product.Id)
-	//				.ToListAsync();
-
-
-	//			foreach (var checkout in checkouts)
-	//			{
-	//				var customer = await _context.Customers
-	//				.FirstOrDefaultAsync(c => c.Id == checkout.CustomerId);
-
-	//				if (customer != null)
-	//				{
-	//					customer.Profit -= (double)checkout.Gain;
-	//					customer.Expense -= (double)checkout.Expense;
-	//					_context.Customers.Update(customer);
-	//				}
-
-	//				if (!string.IsNullOrEmpty(checkout.CompanyId))
-	//				{
-	//					var company = _context.Companies.Local.FirstOrDefault(c => c.Id == checkout.CompanyId);
-
-	//					if (company == null)
-	//					{
-	//						company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == checkout.CompanyId);
-	//					}
-
-	//					if (company != null)
-	//					{
-	//						company.TotalIncome -= (double)checkout.Gain;
-	//						company.TotalExpense -= (double)checkout.Expense;
-	//						company.TotalBalance -= ((double)checkout.Gain - (double)checkout.Expense);
-
-	//						_context.Companies.Update(company);
-	//					}
-	//					var dailySale = _context.DailySales.AsNoTracking().FirstOrDefault(ds => (ds.Date == checkout.DateTime && ds.PersonalCompanyCategoryId == checkout.PersonalCompanyCategoryId));
-	//					dailySale.SalesCount -= 1;
-	//					dailySale.TotalGain -= (double)checkout.Gain;
-	//					dailySale.TotalExpense -= (double)checkout.Expense;
-
-	//					_context.Update(dailySale);
-	//				}
-	//			}
-
-	//			_context.Checkouts.RemoveRange(checkouts);
-
-
-	//		}
-
-	//		var category = await _context.PersonalCompanyCategories.FindAsync(id);
-	//		if (category != null)
-	//		{
-	//			var company = _context.Companies.Local.FirstOrDefault(c => c.Id == category.CompanyId);
-
-	//			if (company == null)
-	//			{
-	//				company = await _context.Companies.FirstOrDefaultAsync(c => c.Id == category.CompanyId);
-	//			}
-
-	//			if (company != null)
-	//			{
-	//				company.TotalIncome -= (double)category.PersonalCompanyCategoryGain;
-	//				company.TotalExpense -= (double)category.PersonalCompanyCategoryExpense;
-	//				company.TotalBalance -= ((double)category.PersonalCompanyCategoryGain - (double)category.PersonalCompanyCategoryExpense);
-
-	//				_context.Companies.Update(company);
-	//			}
-
-	//			_context.PersonalCompanyCategories.Remove(category);
-	//		}
-
-	//		await _context.SaveChangesAsync();
-	//		await transaction.CommitAsync();
-
-	//		return true;
-	//	}
-	//	catch
-	//	{
-	//		await transaction.RollbackAsync();
-	//		throw;
-	//	}
-	//}
+	
 
 	public async Task<bool> DeletePersonalCompanyCategoryAsync(string id)
 	{
@@ -253,9 +162,14 @@ public class PersonalCompanyCategoryService : IPersonalCompanyCategoryService
 				}
 
 
-				
 				_context.Checkouts.RemoveRange(checkouts);
 
+
+				var debtTransactions = await _context.Transactions.AsNoTracking()
+			.Where(c => c.PersonalCompanyCategoryId == id)
+			.ToListAsync();
+
+				_context.Transactions.RemoveRange(debtTransactions);
 
 				var products = await _context.Products
 					.AsNoTracking()

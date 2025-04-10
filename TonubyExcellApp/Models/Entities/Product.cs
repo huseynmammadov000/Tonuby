@@ -9,5 +9,7 @@
 		public double? Expense { get; set; } = 0;
 		public double? Gain { get; set; } = 0;
 
+		public bool IsTransaction { get; set; } = false;
+
 	}
 }
