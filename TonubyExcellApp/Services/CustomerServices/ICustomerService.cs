@@ -10,10 +10,12 @@ namespace TonubyExcellApp.Services.CustomerServices
 		Task<PaginatedListDto<CustomerDto>> GetAllCustomersPaginationAsync(PaginationRequest paginationRequest);
 		Task<List<CustomerDto>> GetAllCustomersAsync();
 		Task<CustomerDto> GetCustomerByIdAsync(string id);
+		Task<List<CustomerDto>> GetAllDebtorCustomersAsync(string companyId);
 		Task<CustomerDto> UpdateCustomerAsync(string id, CustomerDto customerDto);
 		Task<List<SearchResponse>> Search(string? searchTerm);
 		Task<List<ReferanceDto>> GetAllReferanceAsync();
 		Task<PaginatedListDto<CustomerDto>> GetAllCustomersByReferancePaginationAsync(PaginationRequest paginationRequest, string referanceName = null,string status= "all" , string search = "all");
 		Task<bool> DeleteCustomerAsync(string id);
+
 	}
 }

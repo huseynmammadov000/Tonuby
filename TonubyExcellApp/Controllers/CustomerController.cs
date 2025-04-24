@@ -59,6 +59,13 @@ namespace TonubyExcellApp.Controllers
 			return Ok(customers);
 		}
 
+		[HttpGet("get-debtor-customers/{companyId}")]
+		public async Task<IActionResult> GetAllDebtorCustomers(string companyId)
+		{
+			var customers = await _customerService.GetAllDebtorCustomersAsync(companyId);
+			return Ok(customers);
+		}
+
 		[HttpGet("get-customer/{id}")]
 		public async Task<IActionResult> GetCustomerById(string id)
 		{

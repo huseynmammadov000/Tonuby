@@ -304,7 +304,16 @@ public class CustomerService : ICustomerService
 		return new PaginatedListDto<CustomerDto>(customerDtos, paginationMeta);
 	}
 
+	public async Task<List<CustomerDto>> GetAllDebtorCustomersAsync(string companyId)
+	{
+		var customersWithTransactions = await _context.Transactions
+			.Where(t => t.CompanyId == companyId && t.CustomerId != null)
+			.Select(t => t.Customer)
+			.Distinct()
+			.ToListAsync();
 
+		return _mapper.Map<List<CustomerDto>>(customersWithTransactions);
+	}
 
 
 }
