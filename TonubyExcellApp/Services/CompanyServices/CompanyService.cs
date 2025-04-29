@@ -282,7 +282,8 @@ public class CompanyService : ICompanyService
 	public async Task<PaginatedListDto<MoneyTransferDataDto>> GetMoneyTransferDatas(string companyId, PaginationRequest paginationRequest)
 	{
 		var query = _context.MoneyTransferDatas
-.Where(m => m.ReceiverCompanyId == companyId || m.SenderCompanyId == companyId);
+.Where(m => m.ReceiverCompanyId == companyId || m.SenderCompanyId == companyId)
+.OrderByDescending(m => m.CreatedTime);
 
 
 		var totalCount = await query.CountAsync();
